@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AstraItems 物品生成器</title>
+<style>
+:root{
+  --bg:#0f1115; --panel:#171a21; --panel2:#1d2129; --line:#2a2f3a; --text:#e6e9ef; --muted:#98a0ae;
+  --accent:#6fdc8c; --accent2:#57b6ff; --danger:#ff6b6b; --warn:#ffc857;
+  --mono:"Cascadia Code","JetBrains Mono","SFMono-Regular",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:radial-gradient(1200px 600px at 10% -10%,#1b2430 0%,transparent 60%),var(--bg);
+  color:var(--text); font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;
+}
+header{padding:18px 22px 12px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+header h1{margin:0;font-size:19px;letter-spacing:.5px}
+header h1 span{color:var(--accent)}
+header .sub{margin:0;color:var(--muted);font-size:12px;flex-basis:100%;max-width:980px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+button,.file{
+  background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;
+  padding:8px 12px;font:inherit;cursor:pointer;transition:.15s border-color,.15s background,.15s transform;
+  display:inline-flex;align-items:center;gap:6px;user-select:none
+}
+button:hover,.file:hover{border-color:#3c4450;background:#242a34}
+button:active{transform:translateY(1px)}
+button.primary{background:linear-gradient(180deg,#2f9e5f,#267d4c);border-color:#2f9e5f;color:#fff}
+button.primary:hover{filter:brightness(1.08)}
+button.danger{color:#ffb3b3}
+button.small{padding:4px 8px;font-size:12px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.file input{display:none}
+main{display:grid;grid-template-columns:270px minmax(360px,1fr) minmax(340px,420px);gap:14px;padding:14px 18px 26px;align-items:start}
+@media (max-width:1180px){main{grid-template-columns:240px 1fr}}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.panel-head{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#1b1f27,#171a21)}
+.panel-head h2{margin:0;font-size:13px;font-weight:600;letter-spacing:.4px;color:#cfd6e2;text-transform:uppercase}
+.panel-head .hint{margin-left:auto;color:var(--muted);font-size:12px}
+.startaid{margin-left:auto;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:6px}
+.startaid input{width:74px}
+.item-list{padding:8px;display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 250px);overflow:auto}
+.item-card{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid transparent;border-radius:9px;cursor:pointer;background:#141821}
+.item-card:hover{background:#1a1f29}
+.item-card.active{border-color:var(--accent);background:#16251d}
+.swatch{width:34px;height:34px;border-radius:7px;flex:0 0 34px;display:grid;place-items:center;font-weight:700;font-size:11px;color:#0c0f14;text-shadow:0 1px 0 rgba(255,255,255,.25)}
+.item-card .meta{min-width:0;flex:1}
+.item-card .name{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-card .sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-card .ops{display:flex;gap:2px;opacity:.7}
+.item-card .ops button{padding:2px 5px;font-size:11px;background:transparent;border-color:transparent;color:var(--muted)}
+.item-card .ops button:hover{color:var(--text);border-color:var(--line)}
+.empty{padding:22px 14px;color:var(--muted);text-align:center;font-size:13px}
+.editor{padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-size:11px;color:var(--muted);letter-spacing:.3px}
+.field label b{color:#cfd6e2;font-weight:600}
+input[type=text],input[type=number],select,textarea{
+  width:100%;background:#10141b;border:1px solid var(--line);border-radius:7px;color:var(--text);
+  padding:7px 9px;font:inherit;outline:none;transition:.15s border-color
+}
+input:focus,select:focus,textarea:focus{border-color:#3f7f5d}
+textarea{resize:vertical;min-height:88px;font-family:var(--mono);font-size:12.5px;line-height:1.55}
+textarea.small{min-height:52px}
+.hintline{font-size:11px;color:var(--muted)}
+.colorbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:3px}
+.colorbar .lbl{font-size:10px;color:var(--muted);letter-spacing:.4px;margin-right:1px}
+.cbtn{width:18px;height:18px;padding:0;border-radius:4px;border:1px solid rgba(0,0,0,.55);cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.cbtn:hover{outline:2px solid var(--accent);outline-offset:1px}
+.cbtn.fmt{width:auto;min-width:22px;height:20px;background:#10141b;color:#cfd6e2;font-family:var(--mono);font-size:11px;display:grid;place-items:center;padding:0 5px}
+.cbtn.reset{color:#ff9b9b}
+.cb-sep{width:1px;height:16px;background:var(--line);margin:0 2px}
+.hexwrap{display:flex;gap:4px;align-items:center}
+input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--line);border-radius:4px;background:#10141b;cursor:pointer}
+.inline{display:flex;gap:6px;align-items:center}
+.inline input{flex:1}
+.tag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;border:1px solid var(--line);color:var(--muted)}
+.issues{margin:0 12px 12px;padding:10px 12px;border-radius:9px;background:#1b1518;border:1px solid #3a2a2e;font-size:12.5px;display:none}
+.issues.show{display:block}
+.issues .err{color:#ff9b9b}
+.issues .warn{color:var(--warn)}
+.preview{padding:14px;display:flex;flex-direction:column;gap:12px}
+.tooltip{background:#100e14;border:2px solid #2b1d3a;border-radius:6px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.45),inset 0 0 0 2px #000}
+.tooltip .tt-name{font-size:15px;line-height:1.35;margin-bottom:3px;word-break:break-word}
+.tooltip .tt-lore{color:#a7a7a7;font-size:12.5px;line-height:1.5;word-break:break-word}
+.tooltip .tt-foot{margin-top:8px;padding-top:6px;border-top:1px solid #2a2333;color:#8b8b95;font-size:11px;font-family:var(--mono);display:flex;flex-wrap:wrap;gap:8px}
+.yaml-wrap{border-top:1px solid var(--line)}
+pre.yaml{margin:0;padding:12px;max-height:360px;overflow:auto;font-family:var(--mono);font-size:12px;line-height:1.5;color:#cfe3d6;background:#0d1016;white-space:pre}
+pre.yaml .k{color:#7fd1ff}
+pre.yaml .s{color:#b9e8a8}
+pre.yaml .n{color:#ffcf87}
+pre.yaml .c{color:#6b7482}
+details.help{margin:0 12px 12px;border:1px solid var(--line);border-radius:10px;background:#141821}
+details.help summary{cursor:pointer;padding:9px 12px;font-size:12.5px;color:#cfd6e2}
+details.help .body{padding:0 12px 12px;color:var(--muted);font-size:12.5px;line-height:1.7}
+details.help code{font-family:var(--mono);background:#0f1218;padding:1px 5px;border-radius:4px;color:#cfe3d6}
+.give-list{display:flex;flex-direction:column;gap:4px;font-family:var(--mono);font-size:11.5px;color:#9fb3a7}
+.toast{
+  position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(12px);opacity:0;pointer-events:none;
+  background:#202733;border:1px solid #33404f;color:var(--text);padding:9px 16px;border-radius:9px;font-size:13px;
+  transition:.2s all;z-index:50
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.err{border-color:#5c2c2c;background:#2a1a1d;color:#ffb3b3}
+.legend{display:flex;gap:10px;flex-wrap:wrap;padding:0 12px 10px;font-size:11px;color:var(--muted)}
+kbd{font-family:var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:11px;color:#cfd6e2}
+</style>
+</head>
+<body>
+<header>
+  <h1>AstraItems <span>物品生成器</span></h1>
+  <p class="sub">生成 <code>plugins/AstraItems/libraries/items.yml</code>：支持 <code>[10~20]</code> 随机、<code>[表达式]</code>、<code>%papi_placeholder%</code>、<code>&amp;</code> / <code>&amp;#RRGGBB</code> 颜色；导入现有文件继续编辑，导出即用。</p>
+  <div class="actions">
+    <button id="btnNew" class="primary">＋ 新建物品</button>
+    <button id="btnDemo">载入示例</button>
+    <label class="file">导入 items.yml<input type="file" id="fileImport" accept=".yml,.yaml,text/yaml,text/plain"></label>
+    <button id="btnDownload">下载 items.yml</button>
+    <button id="btnCopy">复制 YAML</button>
+    <button id="btnClear" class="danger">清空</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="panel-head">
+      <h2>物品列表 <span id="count" class="tag">0</span></h2>
+      <label class="startaid" title="新建物品时的起始 aid；同时用于 next-aid 的下限">起始 aid <input id="startAid" type="number" min="1" value="1"></label>
+    </div>
+    <div id="itemList" class="item-list"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>编辑</h2>
+      <span id="editorHint" class="hint">未选择物品</span>
+    </div>
+    <div id="editor" class="editor"></div>
+    <div id="issues" class="issues"></div>
+    <details class="help">
+      <summary>字段说明与语法</summary>
+      <div class="body">
+        <p><b>库</b>：小写字母/数字/下划线/短横线，例如 <code>normal</code>；不存在的库会在插件加载时按物品的 <code>library</code> 自动创建。</p>
+        <p><b>物品名 key</b>：插件内唯一标识，建议 <code>lower_snake_case</code>；重复 key 时插件会拒绝创建。</p>
+        <p><b>材质</b>：Bukkit 材质名，如 <code>DIAMOND_SWORD</code>、<code>GOLDEN_APPLE</code>、<code>PLAYER_HEAD</code>。</p>
+        <p><b>Lore</b>：一行一条；支持 <code>[10~20]</code>（随机整数/小数）、<code>[1+2*3]</code>（数学表达式）、<code>%player_name%</code>（PAPI，构建物品时解析）。</p>
+        <p><b>颜色快捷插入</b>：展示名与 Lore 下方的色板可一键插入 <code>&amp;0</code>~<code>&amp;f</code>、<code>&amp;l/&amp;o/&amp;n/&amp;m/&amp;k/&amp;r</code> 与 <code>&amp;#RRGGBB</code>；先选中文字再点颜色会在选区前插入，光标处点击则直接插入。</p>
+        <p><b>有效期</b>：永久写 <code>expire-at: 0</code>；相对时长支持 <code>30m</code>、<code>12h</code>、<code>7d</code>、<code>1d12h</code>，导出为绝对时间戳。</p>
+        <p><b>NBT data</b>：整件物品序列化后的 Base64，一般留空即可；只有从游戏内上传的复杂物品（MM 物品、自定义 NBT）才需要。</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>预览</h2>
+      <button id="btnReroll" class="small">重掷随机</button>
+    </div>
+    <div id="preview" class="preview"></div>
+    <div class="panel-head">
+      <h2>YAML</h2>
+      <span id="yamlStats" class="hint"></span>
+    </div>
+    <div class="yaml-wrap"><pre id="yamlOut" class="yaml"></pre></div>
+    <div class="hintline" style="padding:8px 12px 10px">
+      导出会<strong>整体替换</strong> <code>plugins/AstraItems/libraries/items.yml</code>，请先备份；
+      放好后执行 <code>/ait reload</code>（YAML 存储会重新读盘），或重启服务器。库不存在时会按物品的 <code>library</code> 自动创建。
+    </div>
+    <div class="panel-head"><h2>给予指令</h2><span class="hint">复制到控制台</span></div>
+    <div id="giveList" class="preview give-list"></div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------------------------------------------------------------- 数据模型
+  const DEFAULT_LIBRARY = 'normal';
+  const MC_COLORS = {
+    '0': '#000000', '1': '#0000AA', '2': '#00AA00', '3': '#00AAAA', '4': '#AA0000', '5': '#AA00AA',
+    '6': '#FFAA00', '7': '#AAAAAA', '8': '#555555', '9': '#5555FF', 'a': '#55FF55', 'b': '#55FFFF',
+    'c': '#FF5555', 'd': '#FF55FF', 'e': '#FFFF55', 'f': '#FFFFFF'
+  };
+  const STYLE_FLAGS = { l: 'bold', o: 'italic', n: 'underline', m: 'strike' };
+  const MATERIALS = [
+    'STONE','COBBLESTONE','DIRT','GRASS_BLOCK','SAND','GRAVEL','OAK_LOG','OAK_PLANKS','GLASS','OBSIDIAN',
+    'NETHERRACK','SOUL_SAND','END_STONE','PRISMARINE','SPONGE','GLOWSTONE','SEA_LANTERN','SHROOMLIGHT',
+    'COAL','CHARCOAL','IRON_INGOT','GOLD_INGOT','COPPER_INGOT','NETHERITE_INGOT','DIAMOND','EMERALD','LAPIS_LAZULI',
+    'REDSTONE','AMETHYST_SHARD','QUARTZ','FLINT','BRICK','NETHER_BRICK','STRING','LEATHER','PAPER','BOOK',
+    'ENCHANTED_BOOK','SLIME_BALL','MAGMA_CREAM','BLAZE_ROD','ENDER_PEARL','ENDER_EYE','GHAST_TEAR','PHANTOM_MEMBRANE',
+    'WOODEN_SWORD','STONE_SWORD','IRON_SWORD','GOLDEN_SWORD','DIAMOND_SWORD','NETHERITE_SWORD',
+    'WOODEN_AXE','STONE_AXE','IRON_AXE','GOLDEN_AXE','DIAMOND_AXE','NETHERITE_AXE',
+    'WOODEN_PICKAXE','STONE_PICKAXE','IRON_PICKAXE','GOLDEN_PICKAXE','DIAMOND_PICKAXE','NETHERITE_PICKAXE',
+    'WOODEN_SHOVEL','STONE_SHOVEL','IRON_SHOVEL','GOLDEN_SHOVEL','DIAMOND_SHOVEL','NETHERITE_SHOVEL',
+    'WOODEN_HOE','STONE_HOE','IRON_HOE','GOLDEN_HOE','DIAMOND_HOE','NETHERITE_HOE',
+    'BOW','CROSSBOW','ARROW','SPECTRAL_ARROW','TIPPED_ARROW','TRIDENT','SHIELD','TOTEM_OF_UNDYING',
+    'LEATHER_HELMET','CHAINMAIL_HELMET','IRON_HELMET','GOLDEN_HELMET','DIAMOND_HELMET','NETHERITE_HELMET','TURTLE_HELMET',
+    'LEATHER_CHESTPLATE','CHAINMAIL_CHESTPLATE','IRON_CHESTPLATE','GOLDEN_CHESTPLATE','DIAMOND_CHESTPLATE','NETHERITE_CHESTPLATE',
+    'LEATHER_LEGGINGS','CHAINMAIL_LEGGINGS','IRON_LEGGINGS','GOLDEN_LEGGINGS','DIAMOND_LEGGINGS','NETHERITE_LEGGINGS',
+    'LEATHER_BOOTS','CHAINMAIL_BOOTS','IRON_BOOTS','GOLDEN_BOOTS','DIAMOND_BOOTS','NETHERITE_BOOTS',
+    'ELYTRA','PLAYER_HEAD','ZOMBIE_HEAD','SKELETON_SKULL','WITHER_SKELETON_SKULL','DRAGON_HEAD',
+    'APPLE','GOLDEN_APPLE','ENCHANTED_GOLDEN_APPLE','BREAD','COOKED_BEEF','GOLDEN_CARROT','HONEY_BOTTLE',
+    'POTION','SPLASH_POTION','LINGERING_POTION','EXPERIENCE_BOTTLE','FIREWORK_ROCKET','FIREWORK_STAR',
+    'EMERALD_BLOCK','DIAMOND_BLOCK','GOLD_BLOCK','IRON_BLOCK','NETHERITE_BLOCK','REDSTONE_BLOCK',
+    'BEACON','CONDUIT','ANVIL','ENCHANTING_TABLE','ENDER_CHEST','CHEST','BARREL','HOPPER','DISPENSER','DROPPER',
+    'TNT','END_CRYSTAL','NETHER_STAR','HEART_OF_THE_SEA','ECHO_SHARD','RECOVERY_COMPASS','COMPASS','CLOCK','MAP',
+    'FILLED_MAP','NAME_TAG','SADDLE','LEAD','ARMOR_STAND','ITEM_FRAME','PAINTING','OAK_SIGN','WRITTEN_BOOK'
+  ];
+  const MATERIAL_SET = new Set(MATERIALS);
+  const COLOR_CODES = [
+    ['&0', '#000000', '黑'], ['&1', '#0000AA', '深蓝'], ['&2', '#00AA00', '深绿'], ['&3', '#00AAAA', '深青'],
+    ['&4', '#AA0000', '深红'], ['&5', '#AA00AA', '紫'], ['&6', '#FFAA00', '金'], ['&7', '#AAAAAA', '灰'],
+    ['&8', '#555555', '深灰'], ['&9', '#5555FF', '蓝'], ['&a', '#55FF55', '绿'], ['&b', '#55FFFF', '青'],
+    ['&c', '#FF5555', '红'], ['&d', '#FF55FF', '粉'], ['&e', '#FFFF55', '黄'], ['&f', '#FFFFFF', '白']
+  ];
+  const FORMAT_CODES = [
+    ['&l', 'B', '加粗', 'font-weight:700'],
+    ['&o', 'I', '斜体', 'font-style:italic'],
+    ['&n', 'U', '下划线', 'text-decoration:underline'],
+    ['&m', 'S', '删除线', 'text-decoration:line-through'],
+    ['&k', 'K', '随机字符（混淆）', ''],
+    ['&r', 'R', '重置颜色/格式', 'color:#ff9b9b']
+  ];
+
+  const state = {
+    items: [],
+    selectedUid: null,
+    startAid: 1,
+    reroll: Date.now()
+  };
+  let uidSeq = 1;
+
+  function makeItem(patch) {
+    return Object.assign({
+      uid: uidSeq++,
+      aid: 0,
+      library: DEFAULT_LIBRARY,
+      key: '',
+      material: 'STONE',
+      displayName: '',
+      lore: [],
+      amount: 1,
+      expireAt: 0,
+      mmItem: '',
+      createdAt: Math.floor(Date.now() / 1000),
+      data: '',
+      expiryMode: 'never'
+    }, patch || {});
+  }
+
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => Array.from(document.querySelectorAll(sel));
+  const val = sel => { const el = $(sel); return el ? el.value : ''; };
+
+  function toast(message, isError) {
+    const el = $('#toast');
+    el.textContent = message;
+    el.className = 'toast show' + (isError ? ' err' : '');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => { el.className = 'toast'; }, 2200);
+  }
+
+  /** 生成颜色快捷插入条：targetId 为要插入的输入框 id。 */
+  function colorBar(targetId) {
+    const safeTarget = escapeAttr(targetId);
+    const swatches = COLOR_CODES.map(([code, hex, name]) =>
+      '<button type="button" class="cbtn" style="background:' + hex + '" data-target="' + safeTarget
+      + '" data-insert="' + escapeAttr(code) + '" title="' + name + ' ' + code + '"></button>').join('');
+    const formats = FORMAT_CODES.map(([code, label, title, style]) =>
+      '<button type="button" class="cbtn fmt' + (code === '&r' ? ' reset' : '') + '" data-target="' + safeTarget
+      + '" data-insert="' + escapeAttr(code) + '" title="' + title + ' ' + code + '">'
+      + '<span style="' + style + '">' + label + '</span></button>').join('');
+    return '<div class="colorbar">'
+      + '<span class="lbl">颜色</span>' + swatches
+      + '<span class="cb-sep"></span>'
+      + '<span class="lbl">格式</span>' + formats
+      + '<span class="cb-sep"></span>'
+      + '<span class="lbl">HEX</span>'
+      + '<span class="hexwrap"><input type="color" value="#55FF55" data-hex-for="' + safeTarget + '">'
+      + '<button type="button" class="cbtn fmt" data-hex-insert="' + safeTarget + '" title="插入该 HEX 颜色">＋</button></span>'
+      + '</div>';
+  }
+
+  /** 在输入框/文本域当前光标处插入文本；有选区时插入到选区之前并保留选区文本。 */
+  function insertAtCursor(targetId, text) {
+    const el = document.getElementById(targetId);
+    if (!el) return false;
+    const value = String(el.value == null ? '' : el.value);
+    let start = typeof el.selectionStart === 'number' ? el.selectionStart : value.length;
+    const end = typeof el.selectionEnd === 'number' ? el.selectionEnd : start;
+    start = Math.max(0, Math.min(start, value.length));
+    const tail = end > start ? value.slice(start) : value.slice(end);
+    el.value = value.slice(0, start) + text + tail;
+    const caret = start + text.length;
+    if (typeof el.setSelectionRange === 'function') el.setSelectionRange(caret, caret);
+    if (typeof el.focus === 'function') el.focus();
+    if (typeof el.dispatchEvent === 'function') {
+      try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (error) { /* 忽略 */ }
+    }
+    return true;
+  }
+
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  function clampInt(raw, min, max) {
+    const value = parseInt(String(raw).trim(), 10);
+    if (Number.isNaN(value)) return min;
+    return Math.min(max, Math.max(min, value));
+  }
+
+  // ---------------------------------------------------------------- 颜色与随机
+  function styleOf(st) {
+    let css = 'color:' + st.color + ';';
+    if (st.bold) css += 'font-weight:700;';
+    if (st.italic) css += 'font-style:italic;';
+    if (st.underline) css += 'text-decoration:underline;';
+    if (st.strike) css += 'text-decoration:line-through;';
+    return css;
+  }
+
+  function renderMC(text) {
+    let out = '';
+    let buffer = '';
+    let st = { color: '#FFFFFF', bold: false, italic: false, underline: false, strike: false };
+    const flush = () => {
+      if (!buffer) return;
+      out += '<span style="' + styleOf(st) + '">' + escapeHtml(buffer) + '</span>';
+      buffer = '';
+    };
+    const src = String(text == null ? '' : text);
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if ((ch === '&' || ch === '\u00a7') && i + 1 < src.length) {
+        const hex = src.slice(i + 1).match(/^#([0-9a-fA-F]{6})/);
+        if (hex) {
+          flush();
+          st = Object.assign({}, st, { color: '#' + hex[1] });
+          i += 7;
+          continue;
+        }
+        const code = src[i + 1].toLowerCase();
+        if (MC_COLORS[code] !== undefined) {
+          flush();
+          st = Object.assign({}, st, { color: MC_COLORS[code] });
+          i += 1;
+          continue;
+        }
+        if (code === 'r') {
+          flush();
+          st = { color: '#FFFFFF', bold: false, italic: false, underline: false, strike: false };
+          i += 1;
+          continue;
+        }
+        if (STYLE_FLAGS[code]) {
+          flush();
+          st = Object.assign({}, st, { [STYLE_FLAGS[code]]: true });
+          i += 1;
+          continue;
+        }
+        if (code === 'k') { i += 1; continue; }
+      }
+      buffer += ch;
+    }
+    flush();
+    return out || '<span style="color:#FFFFFF">&#8203;</span>';
+  }
+
+  function evalMath(source) {
+    const s = String(source).replace(/\s+/g, '');
+    let i = 0;
+    const peek = () => s[i];
+    const parseExpr = () => {
+      let v = parseTerm();
+      while (peek() === '+' || peek() === '-') {
+        const op = s[i++];
+        const r = parseTerm();
+        v = op === '+' ? v + r : v - r;
+      }
+      return v;
+    };
+    const parseTerm = () => {
+      let v = parsePow();
+      while (peek() === '*' || peek() === '/' || peek() === '%') {
+        const op = s[i++];
+        const r = parsePow();
+        if ((op === '/' || op === '%') && r === 0) throw new Error('除零');
+        v = op === '*' ? v * r : op === '/' ? v / r : v % r;
+      }
+      return v;
+    };
+    const parsePow = () => {
+      const v = parseUnary();
+      if (peek() === '^') { i++; return Math.pow(v, parsePow()); }
+      return v;
+    };
+    const parseUnary = () => {
+      if (peek() === '-') { i++; return -parseUnary(); }
+      if (peek() === '+') { i++; return parseUnary(); }
+      return parseAtom();
+    };
+    const parseAtom = () => {
+      if (peek() === '(') {
+        i++;
+        const v = parseExpr();
+        if (peek() === ')') i++;
+        return v;
+      }
+      const m = /^\d+(\.\d+)?/.exec(s.slice(i));
+      if (!m) throw new Error('表达式无效');
+      i += m[0].length;
+      return parseFloat(m[0]);
+    };
+    const value = parseExpr();
+    if (i !== s.length) throw new Error('表达式无效');
+    if (!Number.isFinite(value)) throw new Error('结果非数字');
+    return value;
+  }
+
+  function fmtNumber(value) {
+    if (Number.isInteger(value)) return String(value);
+    return String(Math.round(value * 100) / 100);
+  }
+
+  // 预览用的确定性随机：同一物品在刷新时保持稳定，点「重掷随机」才变化
+  function seededRandom(seed) {
+    let value = ((seed || 1) ^ 0x9E3779B9) >>> 0;
+    for (let i = 0; i < 3; i++) value = (value * 1664525 + 1013904223) >>> 0;
+    return () => {
+      value = (value * 1664525 + 1013904223) >>> 0;
+      return value / 4294967296;
+    };
+  }
+
+  function randomBetween(a, b, rng) {
+    const low = Math.min(a, b);
+    const high = Math.max(a, b);
+    const roll = rng ? rng() : Math.random();
+    if (Number.isInteger(low) && Number.isInteger(high)) {
+      return Math.floor(roll * (high - low + 1)) + low;
+    }
+    return Math.round((low + roll * (high - low)) * 100) / 100;
+  }
+
+  function applyFormulas(text, rng) {
+    return String(text == null ? '' : text).replace(/\[([^\[\]]+)\]/g, (whole, inner) => {
+      try {
+        const range = inner.match(/^(.+?)~(.+)$/);
+        if (range) {
+          return fmtNumber(randomBetween(evalMath(range[1]), evalMath(range[2]), rng));
+        }
+        return fmtNumber(evalMath(inner));
+      } catch (error) {
+        return whole;
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------- 有效期
+  function parseRelative(text) {
+    const raw = String(text || '').trim().toLowerCase();
+    if (!raw) return 0;
+    const re = /(\d+)\s*([smhdw])/g;
+    let total = 0;
+    let matched = false;
+    let m;
+    while ((m = re.exec(raw)) !== null) {
+      matched = true;
+      const amount = parseInt(m[1], 10);
+      const unit = { s: 1, m: 60, h: 3600, d: 86400, w: 604800 }[m[2]];
+      total += amount * unit;
+    }
+    if (!matched || /[^0-9smhdw\s]/.test(raw)) return -1;
+    return total;
+  }
+
+  function toLocalInput(epochSeconds) {
+    const d = new Date(epochSeconds * 1000);
+    const pad = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+      + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  function parseLocalInput(text) {
+    if (!text) return 0;
+    const value = new Date(text);
+    if (Number.isNaN(value.getTime())) return 0;
+    return Math.floor(value.getTime() / 1000);
+  }
+
+  function describeExpire(expireAt) {
+    if (!expireAt) return '永久';
+    const d = new Date(expireAt * 1000);
+    const pad = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+      + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '（' + expireAt + '）';
+  }
+
+  // ---------------------------------------------------------------- 材质配色
+  const PALETTE = [
+    [/NETHERITE/, '#5a4b52'], [/DIAMOND/, '#67e0d2'], [/EMERALD/, '#5fd97a'], [/GOLDEN|GOLD_/, '#f3c94c'],
+    [/IRON|CHAINMAIL|ANVIL|RAIL/, '#c3c8ce'], [/REDSTONE/, '#e4574f'], [/LAPIS/, '#4d7fe0'],
+    [/AMETHYST|PURPUR|SHULKER/, '#a878d8'], [/COPPER/, '#d98a5f'], [/QUARTZ|PAPER|BOOK|BONE/, '#ece5d3'],
+    [/SLIME|CACTUS|BAMBOO|MELON/, '#8cd46a'], [/NETHER|CRIMSON|WARPED|MAGMA|BLAZE/, '#8f3446'],
+    [/OAK|SPRUCE|BIRCH|JUNGLE|ACACIA|DARK_OAK|MANGROVE|CHERRY|WOOD|CHEST|BARREL|SIGN/, '#b0824f'],
+    [/STONE|COBBLE|ANDESITE|DIORITE|GRANITE|DEEPSLATE|FLINT/, '#9b9b9b'],
+    [/WOOL|SNOW|WHITE/, '#e8e8e8'], [/POTION|BOTTLE|EYE/, '#c06bdc'], [/ARROW|BOW|CROSSBOW|TRIDENT/, '#c39a63'],
+    [/SHIELD|LEATHER|SADDLE|FRAME/, '#a97b4f'], [/ELYTRA|PHANTOM/, '#8f7f6a'], [/TNT|FIRE|TORCH|LANTERN/, '#f08a3c'],
+    [/WATER|ICE|PRISMARINE|CONDUIT|HEART_OF_THE_SEA|NAUTILUS/, '#5fb4d8'], [/GLASS|CRYSTAL|BEACON/, '#bfe9f5'],
+    [/END_|CHORUS|PURPLE/, '#d6b3f0'], [/DIRT|SAND|GRAVEL|CLAY/, '#c2a37a'], [/GRASS|LEAVES|VINE|MOSS/, '#5fb45a']
+  ];
+
+  function materialColor(material) {
+    const name = String(material || '').toUpperCase();
+    for (const [re, color] of PALETTE) if (re.test(name)) return color;
+    return '#9aa0a6';
+  }
+
+  function swatchLabel(material) {
+    const cleaned = String(material || '').replace(/[^A-Za-z_]/g, '');
+    const parts = cleaned.split('_').filter(Boolean);
+    if (parts.length === 0) return '??';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+
+  // ---------------------------------------------------------------- YAML
+  function yamlQuote(value) {
+    const s = String(value == null ? '' : value);
+    return "'" + s.replace(/'/g, "''") + "'";
+  }
+
+  function toYaml() {
+    const items = state.items.slice().sort((a, b) => a.aid - b.aid);
+    const maxAid = items.reduce((max, item) => Math.max(max, item.aid), 0);
+    const nextAid = Math.max(state.startAid, maxAid + 1, 1);
+    const lines = [];
+    lines.push('next-aid: ' + nextAid);
+    lines.push('items:');
+    for (const item of items) {
+      lines.push('- aid: ' + item.aid);
+      lines.push('  library: ' + yamlQuote(item.library || DEFAULT_LIBRARY));
+      lines.push('  key: ' + yamlQuote(item.key));
+      lines.push('  material: ' + yamlQuote(item.material || 'STONE'));
+      lines.push('  display-name: ' + yamlQuote(item.displayName || ''));
+      if (item.lore && item.lore.length) {
+        lines.push('  lore:');
+        for (const line of item.lore) lines.push('  - ' + yamlQuote(line));
+      } else {
+        lines.push('  lore: []');
+      }
+      lines.push('  amount: ' + (item.amount || 1));
+      lines.push('  expire-at: ' + (item.expireAt || 0));
+      lines.push('  mm-item: ' + yamlQuote(item.mmItem || ''));
+      lines.push('  created-at: ' + (item.createdAt || Math.floor(Date.now() / 1000)));
+      lines.push('  data: ' + yamlQuote(item.data || ''));
+    }
+    return lines.join('\n') + '\n';
+  }
+
+  function highlightYaml(text) {
+    return text.split('\n').map(line => {
+      if (!line) return '';
+      const m = line.match(/^(\s*(?:-\s+)?)([A-Za-z][\w-]*):\s*(.*)$/);
+      if (m) {
+        const key = escapeHtml(m[2]);
+        const rest = m[3];
+        let value = '';
+        if (rest === '') {
+          value = '';
+        } else if (/^'.*'$/.test(rest)) {
+          value = '<span class="s">' + escapeHtml(rest) + '</span>';
+        } else if (/^-?\d+$/.test(rest)) {
+          value = '<span class="n">' + escapeHtml(rest) + '</span>';
+        } else if (rest === '[]' || rest === '{}') {
+          value = '<span class="c">' + escapeHtml(rest) + '</span>';
+        } else {
+          value = escapeHtml(rest);
+        }
+        return escapeHtml(m[1]) + '<span class="k">' + key + '</span>:' + (value ? ' ' + value : '');
+      }
+      return escapeHtml(line);
+    }).join('\n');
+  }
+
+  function unquote(raw) {
+    const text = String(raw == null ? '' : raw).trim();
+    if (text === '' || text === '~' || text === 'null') return '';
+    if (text.startsWith("'") && text.endsWith("'") && text.length >= 2) {
+      return text.slice(1, -1).replace(/''/g, "'");
+    }
+    if (text.startsWith('"') && text.endsWith('"') && text.length >= 2) {
+      try { return JSON.parse(text); } catch (error) { return text.slice(1, -1); }
+    }
+    const hash = text.indexOf(' #');
+    return (hash >= 0 ? text.slice(0, hash) : text).trim();
+  }
+
+  function parseYaml(text) {
+    const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
+    const items = [];
+    let current = null;
+    let inItems = false;
+    let loreTarget = null;
+    for (const rawLine of lines) {
+      if (!rawLine.trim() || rawLine.trim().startsWith('#')) continue;
+      if (/^items:\s*$/.test(rawLine)) { inItems = true; continue; }
+      if (!inItems) continue;
+      let m = rawLine.match(/^-\s+([A-Za-z][\w-]*):\s*(.*)$/);
+      if (m) {
+        current = { lore: [] };
+        items.push(current);
+        loreTarget = m[1] === 'lore' ? current : null;
+        if (m[1] !== 'lore') current[m[1]] = unquote(m[2]);
+        continue;
+      }
+      if (!current) continue;
+      m = rawLine.match(/^\s+-\s+(.*)$/);
+      if (m && loreTarget) {
+        const line = unquote(m[1]);
+        if (line !== '') loreTarget.lore.push(line);
+        continue;
+      }
+      m = rawLine.match(/^\s+([A-Za-z][\w-]*):\s*(.*)$/);
+      if (!m) continue;
+      const key = m[1];
+      const value = m[2].trim();
+      if (key === 'lore') {
+        loreTarget = current;
+        if (value === '[]' || value === '') continue;
+        loreTarget.lore.push(unquote(value));
+        continue;
+      }
+      loreTarget = null;
+      current[key] = unquote(value);
+    }
+    if (items.length === 0) throw new Error('没有在文本中找到 items 列表');
+    return items.map(raw => {
+      const lore = Array.isArray(raw.lore) ? raw.lore : [];
+      return makeItem({
+        aid: Math.max(1, parseInt(raw.aid, 10) || 1),
+        library: raw.library || DEFAULT_LIBRARY,
+        key: raw.key || '',
+        material: (raw.material || 'STONE').toUpperCase(),
+        displayName: raw['display-name'] || '',
+        lore,
+        amount: Math.max(1, parseInt(raw.amount, 10) || 1),
+        expireAt: Math.max(0, parseInt(raw['expire-at'], 10) || 0),
+        mmItem: raw['mm-item'] || '',
+        createdAt: parseInt(raw['created-at'], 10) || Math.floor(Date.now() / 1000),
+        data: raw.data || '',
+        expiryMode: (parseInt(raw['expire-at'], 10) || 0) > 0 ? 'abs' : 'never'
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------- 选择与渲染
+  function selected() {
+    return state.items.find(item => item.uid === state.selectedUid) || null;
+  }
+
+  function selectItem(uid) {
+    state.selectedUid = uid;
+    renderEditor();
+    refresh();
+  }
+
+  function renderList() {
+    const list = $('#itemList');
+    $('#count').textContent = String(state.items.length);
+    if (state.items.length === 0) {
+      list.innerHTML = '<p class="empty">还没有物品<br><br>点击右上角「＋ 新建物品」<br>或「载入示例」开始</p>';
+      return;
+    }
+    const sorted = state.items.slice().sort((a, b) => a.aid - b.aid);
+    list.innerHTML = sorted.map(item => {
+      const active = item.uid === state.selectedUid ? ' active' : '';
+      const name = item.displayName ? stripColor(item.displayName) : (item.key || '未命名');
+      return '<div class="item-card' + active + '" data-uid="' + item.uid + '">'
+        + '<div class="swatch" style="background:' + materialColor(item.material) + '">' + escapeHtml(swatchLabel(item.material)) + '</div>'
+        + '<div class="meta"><div class="name">' + escapeHtml(name) + '</div>'
+        + '<div class="sub">#' + item.aid + ' · ' + escapeHtml(item.key || '无 key') + ' · ' + escapeHtml(item.material) + '</div></div>'
+        + '<div class="ops"><button data-op="dup" title="复制" data-uid="' + item.uid + '">⧉</button>'
+        + '<button data-op="del" title="删除" data-uid="' + item.uid + '">✕</button></div></div>';
+    }).join('');
+  }
+
+  function stripColor(text) {
+    return String(text).replace(/[&§][0-9a-fk-orA-FK-OR]/g, '').replace(/[&§]#[0-9a-fA-F]{6}/g, '');
+  }
+
+  function renderEditor() {
+    const item = selected();
+    const box = $('#editor');
+    $('#editorHint').textContent = item ? ('#' + item.aid + ' ' + (item.key || '未命名')) : '未选择物品';
+    if (!item) {
+      box.innerHTML = '<p class="empty" style="grid-column:1/-1">左侧选择一个物品开始编辑</p>';
+      return;
+    }
+    box.innerHTML = ''
+      + field('库', '<input id="f-library" type="text" value="' + escapeAttr(item.library) + '" placeholder="normal">', true)
+      + field('物品名 key', '<input id="f-key" type="text" value="' + escapeAttr(item.key) + '" placeholder="king_sword">', false)
+      + field('aid（全局唯一）', '<input id="f-aid" type="number" min="1" value="' + item.aid + '">', false)
+      + field('材质', '<input id="f-material" type="text" list="materialList" value="' + escapeAttr(item.material) + '">'
+        + '<datalist id="materialList">' + MATERIALS.map(m => '<option value="' + m + '">').join('') + '</datalist>', false)
+      + field('展示名 display-name', '<input id="f-name" type="text" value="' + escapeAttr(item.displayName) + '" placeholder="&6王者之剑">' + colorBar('f-name'), true)
+      + field('Lore（一行一条）', '<textarea id="f-lore" class="small" rows="5" placeholder="&7攻击力 &c+[10~20]&#10;&7暴击率 &c[5+2]%&#10;&8%player_name%">' + escapeHtml(item.lore.join('\n')) + '</textarea>' + colorBar('f-lore'), true)
+      + field('数量', '<input id="f-amount" type="number" min="1" max="64" value="' + item.amount + '">', false)
+      + field('MM 物品名（可选）', '<input id="f-mm" type="text" value="' + escapeAttr(item.mmItem) + '" placeholder="KingsCrown">', false)
+      + field('有效期', '<div class="inline"><select id="f-expiry-mode">'
+        + '<option value="never"' + ((item.expiryMode || (item.expireAt ? 'abs' : 'never')) === 'never' ? ' selected' : '') + '>永久</option>'
+        + '<option value="rel"' + ((item.expiryMode || '') === 'rel' ? ' selected' : '') + '>相对时长</option>'
+        + '<option value="abs"' + ((item.expiryMode || (item.expireAt ? 'abs' : 'never')) === 'abs' ? ' selected' : '') + '>指定时间</option>'
+        + '</select></div>'
+        + '<div class="inline" id="expiry-rel-wrap" style="display:' + (item.expireAt ? 'none' : 'none') + '">'
+        + '<input id="f-expiry-rel" type="text" value="7d" placeholder="30m / 12h / 7d / 1d12h"></div>'
+        + '<div class="inline" id="expiry-abs-wrap" style="display:' + (item.expireAt ? 'flex' : 'none') + '">'
+        + '<input id="f-expiry-abs" type="datetime-local" value="' + (item.expireAt ? toLocalInput(item.expireAt) : '') + '"></div>'
+        + '<div class="hintline" id="expiryInfo"></div>', true)
+      + field('NBT data（Base64，可选）', '<textarea id="f-data" class="small" rows="2" placeholder="留空即可">' + escapeHtml(item.data) + '</textarea>', true)
+      + '<div class="field full"><div class="hintline">created-at：' + item.createdAt + '（导出时保留）</div></div>';
+
+    bindEditor();
+    updateExpiryVisibility();
+  }
+
+  function field(label, control, full) {
+    return '<div class="field' + (full ? ' full' : '') + '"><label>' + label + '</label>' + control + '</div>';
+  }
+
+  function escapeAttr(text) {
+    return String(text == null ? '' : text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  function updateExpiryVisibility() {
+    const mode = val('#f-expiry-mode') || 'never';
+    const rel = $('#expiry-rel-wrap');
+    const abs = $('#expiry-abs-wrap');
+    if (rel) rel.style.display = mode === 'rel' ? 'flex' : 'none';
+    if (abs) abs.style.display = mode === 'abs' ? 'flex' : 'none';
+    const item = selected();
+    if (item && $('#expiryInfo')) $('#expiryInfo').textContent = '实际过期：' + describeExpire(item.expireAt);
+  }
+
+  function bindEditor() {
+    const box = $('#editor');
+    box.onmousedown = event => {
+      // 点颜色按钮不抢焦点，保留输入框光标位置
+      if (event.target.closest && event.target.closest('.colorbar button')) event.preventDefault();
+    };
+    box.onclick = event => {
+      const insertButton = event.target.closest ? event.target.closest('button[data-insert]') : null;
+      if (insertButton) {
+        insertAtCursor(insertButton.dataset.target, insertButton.dataset.insert);
+        return;
+      }
+      const hexButton = event.target.closest ? event.target.closest('button[data-hex-insert]') : null;
+      if (hexButton) {
+        const targetId = hexButton.dataset.hexInsert;
+        const picker = box.querySelector('input[data-hex-for="' + targetId + '"]');
+        const hex = picker ? picker.value.replace('#', '').toUpperCase() : '55FF55';
+        insertAtCursor(targetId, '&#' + hex);
+      }
+    };
+    box.oninput = () => { syncForm(); refresh(); };
+    box.onchange = event => {
+      if (event.target && event.target.id === 'f-expiry-mode') {
+        const item = selected();
+        if (item) item.expiryMode = val('#f-expiry-mode');
+        updateExpiryVisibility();
+      }
+      syncForm();
+      refresh();
+    };
+  }
+
+  function syncForm() {
+    const item = selected();
+    if (!item) return;
+    item.library = (val('#f-library').trim() || DEFAULT_LIBRARY).toLowerCase();
+    item.key = val('#f-key').trim();
+    item.aid = clampInt(val('#f-aid'), 1, Number.MAX_SAFE_INTEGER);
+    item.material = (val('#f-material').trim() || 'STONE').toUpperCase();
+    item.displayName = val('#f-name');
+    const loreText = val('#f-lore');
+    item.lore = loreText === '' ? [] : loreText.split('\n').map(line => line.replace(/\s+$/, ''));
+    while (item.lore.length && item.lore[item.lore.length - 1] === '') item.lore.pop();
+    item.amount = clampInt(val('#f-amount'), 1, 64);
+    item.mmItem = val('#f-mm').trim();
+    item.data = val('#f-data').replace(/\s+/g, '');
+    const mode = val('#f-expiry-mode') || 'never';
+    item.expiryMode = mode;
+    if (mode === 'never') {
+      item.expireAt = 0;
+    } else if (mode === 'rel') {
+      const seconds = parseRelative(val('#f-expiry-rel'));
+      item.expireAt = seconds > 0 ? Math.floor(Date.now() / 1000) + seconds : 0;
+    } else {
+      item.expireAt = parseLocalInput(val('#f-expiry-abs'));
+    }
+    if ($('#expiryInfo')) $('#expiryInfo').textContent = '实际过期：' + describeExpire(item.expireAt);
+  }
+
+  function renderPreview() {
+    const item = selected();
+    const box = $('#preview');
+    if (!item) {
+      box.innerHTML = '<p class="empty">选择物品后显示游戏内悬浮提示预览</p>';
+      return;
+    }
+    const rng = seededRandom(item.uid * 7919 + state.reroll);
+    const nameText = item.displayName && item.displayName.trim() ? item.displayName : item.key || '未命名物品';
+    const loreLines = item.lore.filter(line => line.trim() !== '').map(line => applyFormulas(line, rng));
+    const loreHtml = loreLines.length
+      ? '<div class="tt-lore">' + loreLines.map(line => '<div>' + renderMC(line) + '</div>').join('') + '</div>'
+      : '<div class="tt-lore" style="opacity:.5">（无 Lore）</div>';
+    box.innerHTML = '<div class="tooltip">'
+      + '<div class="tt-name">' + renderMC(applyFormulas(nameText, rng)) + '</div>'
+      + loreHtml
+      + '<div class="tt-foot">'
+      + '<span>#' + item.aid + '</span><span>' + escapeHtml(item.library) + '</span>'
+      + '<span>' + escapeHtml(item.material) + ' ×' + item.amount + '</span>'
+      + '<span>' + (item.expireAt ? '到期 ' + new Date(item.expireAt * 1000).toLocaleString('zh-CN') : '永久') + '</span>'
+      + (item.mmItem ? '<span>MM ' + escapeHtml(item.mmItem) + '</span>' : '')
+      + '</div></div>'
+      + '<div class="hintline">提示：Lore 中的 <code>[a~b]</code>/<code>[表达式]</code> 在游戏内构建物品时才解析；这里点击「重掷随机」可预览不同结果。</div>';
+  }
+
+  function validate() {
+    const issues = [];
+    if (state.items.length === 0) {
+      issues.push({ level: 'error', text: '至少需要添加一个物品' });
+      return issues;
+    }
+    const aids = new Map();
+    const keys = new Map();
+    for (const item of state.items) {
+      const label = '#' + item.aid + (item.key ? ' ' + item.key : '');
+      if (aids.has(item.aid)) {
+        issues.push({ level: 'error', text: 'aid 重复：' + item.aid + '（' + label + '）' });
+      }
+      aids.set(item.aid, item);
+      if (!item.key) {
+        issues.push({ level: 'error', text: label + ' 缺少物品名 key' });
+      } else if (!/^[a-z0-9_\-]{1,32}$/.test(item.key)) {
+        issues.push({ level: 'warn', text: label + ' 的 key 建议只用小写字母/数字/下划线/短横线（插件会做规范化）' });
+      }
+      if (item.key) {
+        const lowered = item.key.toLowerCase();
+        if (keys.has(lowered)) {
+          issues.push({ level: 'error', text: 'key 重复：' + item.key + '（' + label + '）' });
+        }
+        keys.set(lowered, item);
+      }
+      if (!item.library || !/^[a-z0-9_\-]{1,32}$/.test(item.library)) {
+        issues.push({ level: 'error', text: label + ' 的库名不合法：只允许小写字母、数字、下划线、短横线' });
+      }
+      if (!item.material || !/^[A-Z0-9_]+$/.test(item.material)) {
+        issues.push({ level: 'error', text: label + ' 的材质名不合法：' + item.material });
+      } else if (!MATERIAL_SET.has(item.material)) {
+        issues.push({ level: 'warn', text: label + ' 的材质不在常见列表中：' + item.material + '（请确认拼写）' });
+      }
+      if (item.amount < 1 || item.amount > 64) {
+        issues.push({ level: 'warn', text: label + ' 的数量建议 1~64（当前 ' + item.amount + '）' });
+      }
+      if (item.data && !/^[A-Za-z0-9+/]*={0,2}$/.test(item.data)) {
+        issues.push({ level: 'error', text: label + ' 的 NBT data 不是合法 Base64' });
+      }
+      if (item.expireAt < 0) {
+        issues.push({ level: 'error', text: label + ' 的有效期无效' });
+      } else if (item.expireAt > 0 && item.expireAt < Math.floor(Date.now() / 1000)) {
+        issues.push({ level: 'warn', text: label + ' 的有效期已经过去，加载后会被过期清理任务删除' });
+      }
+    }
+    return issues;
+  }
+
+  function renderIssues(issues) {
+    const box = $('#issues');
+    if (!issues.length) {
+      box.className = 'issues';
+      box.innerHTML = '';
+      return;
+    }
+    box.className = 'issues show';
+    box.innerHTML = issues.map(issue =>
+      '<div class="' + (issue.level === 'error' ? 'err' : 'warn') + '">'
+      + (issue.level === 'error' ? '✗ ' : '! ') + escapeHtml(issue.text) + '</div>').join('');
+  }
+
+  function renderYaml() {
+    const yaml = toYaml();
+    const issues = validate();
+    renderIssues(issues);
+    $('#yamlOut').innerHTML = highlightYaml(yaml);
+    const errors = issues.filter(issue => issue.level === 'error').length;
+    const warnings = issues.length - errors;
+    $('#yamlStats').textContent = state.items.length + ' 个物品 · '
+      + (errors ? errors + ' 个错误' : '校验通过') + (warnings ? ' · ' + warnings + ' 个提醒' : '');
+    const buttons = [$('#btnDownload'), $('#btnCopy')];
+    for (const button of buttons) button.disabled = errors > 0;
+
+    const giveBox = $('#giveList');
+    if (state.items.length === 0) {
+      giveBox.innerHTML = '<span style="color:#98a0ae">（无）</span>';
+    } else {
+      giveBox.innerHTML = state.items.slice().sort((a, b) => a.aid - b.aid).map(item =>
+        '/ait give &lt;玩家&gt; ' + escapeHtml(item.key || '<key>') + ' ' + item.amount).join('<br>')
+        + '<div style="color:#98a0ae;margin-top:4px">按 aid 也可以：/ait give &lt;玩家&gt; ' + state.items[0].aid + '</div>';
+    }
+  }
+
+  function refresh() {
+    renderList();
+    renderPreview();
+    renderYaml();
+  }
+
+  // ---------------------------------------------------------------- 操作
+  function nextAid() {
+    const max = state.items.reduce((m, item) => Math.max(m, item.aid || 0), 0);
+    return Math.max(state.startAid, max + 1, 1);
+  }
+
+  function addItem(patch) {
+    const item = makeItem(Object.assign({ aid: nextAid(), createdAt: Math.floor(Date.now() / 1000) }, patch || {}));
+    state.items.push(item);
+    state.selectedUid = item.uid;
+    renderEditor();
+    refresh();
+    return item;
+  }
+
+  function demoItems() {
+    return [
+      {
+        aid: 1, key: 'king_sword', material: 'DIAMOND_SWORD', displayName: '&6&l王者之剑',
+        lore: ['&7传说中由王座守护者持有的长剑', '&c攻击力 &f+[10~20]', '&b暴击率 &f[5+2]%', '&8%player_name% 的收藏'],
+        amount: 1, expireAt: 0, mmItem: '', library: 'normal'
+      },
+      {
+        aid: 2, key: 'bandit_tunic', material: 'LEATHER_CHESTPLATE', displayName: '&e强盗外衣',
+        lore: ['&7从强盗身上剥下的皮甲', '&a护甲 &f+[3+2*2]', '&8有效期 30 天'],
+        amount: 1, expireAt: Math.floor(Date.now() / 1000) + 30 * 86400, mmItem: '', library: 'normal'
+      }
+    ];
+  }
+
+  function loadDemo() {
+    state.items = demoItems().map(patch => makeItem(Object.assign({
+      createdAt: Math.floor(Date.now() / 1000),
+      expiryMode: (patch.expireAt || 0) > 0 ? 'abs' : 'never'
+    }, patch)));
+    state.startAid = 1;
+    $('#startAid').value = '1';
+    state.selectedUid = state.items[0].uid;
+    renderEditor();
+    refresh();
+    toast('已载入示例物品');
+  }
+
+  function download() {
+    const issues = validate();
+    if (issues.some(issue => issue.level === 'error')) {
+      toast('请先修正错误再导出', true);
+      return;
+    }
+    const blob = new Blob([toYaml()], { type: 'text/yaml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'items.yml';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('已导出 items.yml');
+  }
+
+  async function copyYaml() {
+    const issues = validate();
+    if (issues.some(issue => issue.level === 'error')) {
+      toast('请先修正错误再复制', true);
+      return;
+    }
+    const text = toYaml();
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('YAML 已复制到剪贴板');
+    } catch (error) {
+      const area = document.createElement('textarea');
+      area.value = text;
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+      toast('YAML 已复制到剪贴板');
+    }
+  }
+
+  function importText(text, sourceName) {
+    try {
+      const items = parseYaml(text);
+      state.items = items;
+      state.startAid = items.reduce((max, item) => Math.max(max, item.aid), 0) + 1;
+      $('#startAid').value = String(state.startAid);
+      state.selectedUid = items.length ? items[0].uid : null;
+      renderEditor();
+      refresh();
+      toast('已导入 ' + items.length + ' 个物品' + (sourceName ? '（' + sourceName + '）' : ''));
+    } catch (error) {
+      toast('导入失败：' + error.message, true);
+    }
+  }
+
+  function bindEvents() {
+    $('#btnNew').onclick = () => {
+      const item = addItem();
+      toast('已新建物品 #' + item.aid);
+    };
+    $('#btnDemo').onclick = loadDemo;
+    $('#btnDownload').onclick = download;
+    $('#btnCopy').onclick = copyYaml;
+    $('#btnClear').onclick = () => {
+      if (state.items.length && !confirm('清空当前全部物品？未导出的内容会丢失。')) return;
+      state.items = [];
+      state.selectedUid = null;
+      renderEditor();
+      refresh();
+      toast('已清空');
+    };
+    $('#btnReroll').onclick = () => { state.reroll = Date.now(); refresh(); };
+    $('#itemList').onclick = event => {
+      const opButton = event.target.closest('button[data-op]');
+      if (opButton) {
+        const uid = parseInt(opButton.dataset.uid, 10);
+        const index = state.items.findIndex(item => item.uid === uid);
+        if (index < 0) return;
+        if (opButton.dataset.op === 'del') {
+          state.items.splice(index, 1);
+          if (state.selectedUid === uid) {
+            state.selectedUid = state.items.length ? state.items[0].uid : null;
+            renderEditor();
+          }
+          refresh();
+          toast('已删除');
+        } else if (opButton.dataset.op === 'dup') {
+          const source = state.items[index];
+          const copy = makeItem(Object.assign({}, source, {
+            uid: uidSeq++, aid: nextAid(), key: source.key + '_copy', createdAt: Math.floor(Date.now() / 1000)
+          }));
+          copy.lore = source.lore.slice();
+          state.items.splice(index + 1, 0, copy);
+          state.selectedUid = copy.uid;
+          renderEditor();
+          refresh();
+          toast('已复制为 #' + copy.aid);
+        }
+        return;
+      }
+      const card = event.target.closest('.item-card');
+      if (card) selectItem(parseInt(card.dataset.uid, 10));
+    };
+    $('#itemList').ondblclick = event => {
+      const card = event.target.closest('.item-card');
+      if (card) selectItem(parseInt(card.dataset.uid, 10));
+    };
+    $('#startAid').oninput = () => {
+      state.startAid = Math.max(1, parseInt($('#startAid').value, 10) || 1);
+      renderYaml();
+    };
+    $('#fileImport').onchange = event => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => importText(String(reader.result), file.name);
+      reader.readAsText(file, 'utf-8');
+      event.target.value = '';
+    };
+    document.addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && event.key === 's') {
+        event.preventDefault();
+        download();
+      }
+    });
+  }
+
+  bindEvents();
+  loadDemo();
+})();
+</script>
+</body>
+</html>

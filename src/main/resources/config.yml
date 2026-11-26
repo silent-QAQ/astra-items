@@ -1,0 +1,118 @@
+# AstraItems 主配置
+# 支持 YAML（默认）/ SQLite / MySQL；所有存储读写都在独立线程串行执行，不阻塞服务器线程。
+
+# 调试日志：打印 MM 配置解析、自定义掉落注册等细节
+debug: false
+
+# 未指定物品库时使用的默认库（首次启动自动创建）
+default-library: normal
+
+database:
+  # 存储类型：yaml（默认，文件可读可直接改）/ sqlite / mysql
+  # 修改后需重启服务器；重启时会按下面的 convert 设置自动迁移数据
+  type: yaml
+  # 表前缀，只允许字母、数字、下划线（sqlite / mysql 使用）
+  table-prefix: ait_
+  yaml:
+    # YAML 数据目录，位于 plugins/AstraItems/ 下（内含 items.yml 与 libraries.yml）
+    folder: libraries
+  # 切换存储类型时的自动迁移
+  convert:
+    # 是否在启动时自动迁移（关闭后切换类型会以空数据启动）
+    enabled: true
+    # 目标后端已有数据时是否覆盖（false 则跳过迁移并输出警告）
+    overwrite: true
+    # 迁移来源：auto=自动（按 storage-state.yml 记录的上次后端，首次则探测 yaml/sqlite）
+    # 也可固定为 yaml / sqlite / mysql / none
+    from: auto
+  sqlite:
+    # 数据库文件，位于 plugins/AstraItems/ 下
+    file: data.sqlite
+  mysql:
+    host: 127.0.0.1
+    port: 3306
+    database: minecraft
+    username: root
+    password: ""
+    # JDBC 连接参数（不含前导 ?）
+    parameters: "useSSL=false&characterEncoding=utf8&serverTimezone=UTC&allowPublicKeyRetrieval=true"
+
+lore:
+  # Lore 概率行：$内容$概率@分组（分组可省略）；分组配额：{@分组 < 上限,...}
+  # 是否把 {@分组 < 上限,...} 声明行显示在游戏内（默认隐藏，且不占用 Lore 行）
+  group-hints-visible: false
+
+gui:
+  # 每页物品数量（0~44 为库区，最多 45）
+  per-page: 45
+  # GUI 标题模板，%library% 替换为库名；具体槽位样式见 gui.yml
+  title: "&8%library%"
+
+expire:
+  # 新建模板的默认有效期（秒），0 表示永久；可在 give/drop/add 时用参数覆盖
+  default-seconds: 0
+  # 过期清理周期（tick，20 tick = 1 秒）
+  sweep-interval-ticks: 600
+  # 是否从在线玩家背包/护甲/副手/光标中移除过期物品
+  remove-from-player: true
+  # 是否阻止拾取已过期物品（并移除掉落物）
+  block-expired-pickup: true
+
+drop:
+  # 只允许归属玩家首次拾取（/ait drop 与 MM 掉落均生效）
+  owner-pickup-only: true
+  # 是否阻止漏斗等非玩家实体拾取带归属的物品
+  block-non-player-pickup: true
+  # 归属/过期提示的冷却（毫秒），避免刷屏
+  pickup-message-cooldown-ms: 1500
+
+mythic:
+  # MythicMobs 联动总开关（未安装 MM 时自动跳过）
+  enabled: true
+  # 是否把 MM 配置 Equipment 中引用"已导入的 MM 物品"替换为带 aid 的 AIT 物品
+  adopt-mm-items: true
+  # /ait mm import 默认导入到哪个库（库不存在时自动创建）
+  import-library: mythic
+  # 掉落归属：killer = 击杀者；none = 不设置归属
+  owner-mode: killer
+  worn-drop:
+    # 怪物死亡时是否随机掉落身上的 AIT 装备
+    enabled: true
+    # 每件装备的掉落概率（0~1）
+    chance: 0.25
+    # 掉落数量范围（随机）
+    min-amount: 1
+    max-amount: 1
+  # 插件启用后重载 MM 掉落表，使已解析的 ait{...} 自定义掉落重新注册
+  reload-drop-tables-on-enable: true
+
+# 备份：把当前存储导出为 YAML 快照并打包到 plugins/AstraItems/backups/
+backup:
+  enabled: true
+  on-start: false          # 启动时自动备份一次
+  interval-minutes: 0      # 定时备份间隔（分钟），0 表示关闭
+  keep: 10                 # 最多保留几份
+
+# 审计日志：谁给谁发了什么、谁删/改了模板
+audit:
+  enabled: true
+  file: audit.log
+
+# HTTP API（只读查询 + 发放），默认关闭；token 必填，绑定本机
+api:
+  enabled: false
+  bind: 127.0.0.1
+  port: 8765
+  token: ""
+  read-only: false        # true 时只允许查询接口，所有写操作（发放/增删改/备份/重载）返回 403
+
+# 多服同步：YAML 用文件监听（共享目录），MySQL 用版本号轮询；SQLite 单机不同步
+sync:
+  enabled: true
+  poll-seconds: 5
+
+# 防复制：物品写入实例序列号 + 指纹，可扫描背包发现克隆/篡改
+security:
+  serial: true
+  block-invalid-pickup: false   # true 时指纹错误的物品无法被拾取
+  scan-interval-minutes: 0      # 定时扫描在线玩家背包，0 表示关闭

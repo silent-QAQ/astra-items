@@ -1,0 +1,25 @@
+name: AstraItems
+version: 1.0.0
+main: dev.astra.items.AstraItems
+api-version: '1.21'
+folia-supported: true
+authors: [Astra]
+description: 物品库插件：SQLite/MySQL、多物品库、aid 自增、有效期、掉落归属、MythicMobs / PlaceholderAPI / 传奇系统兼容
+softdepend:
+  - MythicMobs
+  - PlaceholderAPI
+  - LegendCore
+commands:
+  ait:
+    description: AstraItems 主指令
+    usage: /ait help
+    aliases: [astraitems]
+permissions:
+  astraitems.admin:
+    description: 管理员权限（物品库创建/删除、给物、掉落、MM 导入/扫描、重载）
+    default: op
+    children:
+      astraitems.open: true
+  astraitems.open:
+    description: 打开物品库 GUI、快捷上传与取出
+    default: true

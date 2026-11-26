@@ -1,0 +1,23 @@
+# 构建产物
+build/
+target/
+out/
+*.class
+*.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# 本地运行数据
+run/
+logs/
+*.log
+
+# 系统
+.DS_Store
+Thumbs.db

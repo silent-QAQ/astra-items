@@ -1,0 +1,312 @@
+# AstraItems 物品库 GUI（6x9 箱子）
+# 槽位键格式：container:<0~53>；0~44 为物品库区，45/49/52/53 为功能按钮。
+# 功能按钮按槽位下标识别：45 上一页、49 页码信息、52 清空（连续 3 次）、53 下一页。
+界面标题: "&8%library%"
+布局类型: "6x9箱子+3x9背包+9物品栏"
+动态槽组: []
+槽位:
+  "container:0":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:1":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:2":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:3":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:4":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:5":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:6":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:7":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:8":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:9":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:10":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:11":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:12":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:13":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:14":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:15":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:16":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:17":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:18":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:19":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:20":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:21":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:22":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:23":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:24":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:25":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:26":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:27":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:28":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:29":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:30":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:31":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:32":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:33":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:34":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:35":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:36":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:37":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:38":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:39":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:40":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:41":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:42":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:43":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:44":
+    材质: "minecraft:air"
+    数量: 1
+    容器槽: true
+    允许玩家放入: true
+    放入后替换展示物品: true
+  "container:45":
+    材质: "minecraft:arrow"
+    数量: 1
+    名称: "&e上一页"
+    描述:
+      - "&7当前第 &e%page%&7/&e%pages% &7页"
+      - "&7按钮数量为上一页页码"
+    开发备注: "数量为上一页页码"
+  "container:49":
+    材质: "minecraft:iron_chestplate"
+    数量: 1
+    名称: "&f%library%"
+    描述:
+      - "&7当前页码：&e%page%&7/&e%pages%"
+      - "&7物品总数：&e%total%"
+      - "&7左键取出（不消耗库内模板）"
+      - "&7Shift+右键删除该模板"
+      - "&7放入背包物品即快捷上传（不消耗）"
+    开发备注: "数量为当前页码"
+  "container:52":
+    材质: "minecraft:glass_bottle"
+    数量: 1
+    名称: "&c清空"
+    描述:
+      - "&7连续点击 3 次清空本页模板"
+    开发备注: "清空此页仓库，需要连续点3下"
+  "container:53":
+    材质: "minecraft:arrow"
+    数量: 2
+    名称: "&e下一页"
+    描述:
+      - "&7当前第 &e%page%&7/&e%pages% &7页"
+      - "&7按钮数量为下一页页码"
+    开发备注: "数量为下一页页码"
+    自定义模型数据: 0

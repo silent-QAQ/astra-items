@@ -1,0 +1,139 @@
+prefix: "&8[&bAstraItems&8] &r"
+no-permission: "{prefix}&c你没有权限执行该操作"
+player-only: "{prefix}&c该命令只能由玩家执行"
+usage: "{prefix}&c用法：/ait help"
+not-ready: "{prefix}&e物品库正在加载，请稍后再试"
+
+help: |-
+  {prefix}&7AstraItems 指令帮助
+  &b/ait items create <库> &7- 创建物品库
+  &b/ait items open [库] &7- 打开物品库 GUI
+  &b/ait items give [库] <玩家> &7- 给予该库全部物品
+  &b/ait items delete <库> confirm &7- 删除物品库（需 confirm）
+  &b/ait items join <库> <aid|物品名> &7- 将物品同时加入指定库
+  &b/ait items add hand <库> <物品名> [有效期] &7- 手持物品注册为模板
+  &b/ait items add <库> <物品名> <material> [有效期] &7- 注册简单模板
+  &b/ait items list [库] [页码] &7- 列出模板
+  &b/ait give <玩家> <物品名|aid> [数量] [有效期] &7- 给玩家物品
+  &b/ait drop <物品名|aid> <x> <y> <z> [归属玩家] &7- 坐标掉落
+  &b/ait dropis <库> <x> <y> <z> [归属玩家] &7- 掉落整库
+  &b/ait mm import [库] &7- 一键导入 MythicMobs 物品
+  &b/ait mm scan &7- 扫描 MM 怪物配置
+  &b/ait mm reload &7- 重载 MM 配置与掉落表
+  &b/ait reload &7- 重载插件配置（数据库需重启）
+  &b/ait storage &7- 查看当前存储方式与数据位置
+  &b/ait items update hand <aid> &7- 用主手物品覆盖模板材质/NBT/名称/Lore
+  &b/ait items copy <库> <aid|名> <新名> [目标库] &7- 复制模板
+  &b/ait items rename <库> <aid|名> <新名> &7- 重命名模板
+  &b/ait items move <源库> <aid|名> <目标库> &7- 移动模板到另一个库
+  &b/ait items check &7- 校验全部模板
+  &b/ait stats [give|drop|pickup|take] [页码] &7- 查看发放/使用统计
+  &b/ait backup [备注] &7- 导出一份备份到 backups/
+  &b/ait audit [行数] &7- 查看最近审计日志
+  &b/ait api &7- 查看 HTTP API 状态
+  &b/ait verify [玩家] &7- 扫描背包检查复制/篡改
+  &b/ait sync &7- 查看多服同步状态
+
+library-name-invalid: "{prefix}&c库名非法：只允许 1~32 位小写字母、数字、下划线、短横线"
+library-created: "{prefix}&a已创建物品库 &e{library}"
+library-exists: "{prefix}&c物品库已存在：&e{library}"
+library-missing: "{prefix}&c物品库不存在：&e{library}"
+library-create-failed: "{prefix}&c创建物品库失败：&c{error}"
+library-delete-confirm: "{prefix}&e确认删除物品库 &c{library}&e？该操作会移除库内全部模板，执行 &c/ait items delete {library} confirm &e确认"
+library-deleted: "{prefix}&a已删除物品库 &e{library}&a（连同 &e{count} &a个模板）"
+library-delete-failed: "{prefix}&c删除物品库失败：&c{error}"
+
+items-empty: "{prefix}&e物品库 &e{library} &e中没有物品"
+items-given: "{prefix}&a已给予 &e{player} &a物品库 &e{library} &a中的 &e{count} &a个模板"
+items-add-ok: "{prefix}&a已创建模板 &e{key}&a（aid &e{aid}&a，库 &e{library}&a，有效期 &e{expire}&a）"
+items-add-failed: "{prefix}&c创建模板失败：&c{error}"
+
+item-not-found: "{prefix}&c找不到物品：&e{item}"
+item-given: "{prefix}&a已给予 &e{player} &e{item}&a（aid &e{aid}&a）× &e{amount}"
+item-received: "{prefix}&a你收到了 &e{item} &a× &e{amount}"
+item-joined: "{prefix}&a已将 &e{key}&a（aid &e{aid}&a）加入物品库 &e{library}"
+item-join-failed: "{prefix}&c加入物品库失败：&c{error}"
+item-join-exists: "{prefix}&c该物品（aid &e{aid}&c）已在该物品库中"
+hand-empty: "{prefix}&c你主手没有物品"
+material-invalid: "{prefix}&c无效的材质：&e{material}"
+amount-invalid: "{prefix}&c无效的数量：&e{amount}"
+expire-invalid: "{prefix}&c无效的有效期：&e{expire}&c（示例：30d、12h、600s、0=永久）"
+coord-invalid: "{prefix}&c坐标格式错误（示例：100 64 -20 或 ~ ~ ~）"
+player-offline: "{prefix}&c玩家不在线：&e{player}"
+dropped: "{prefix}&a已在 &e{x} {y} {z} &a掉落 &e{item}&a（aid &e{aid}&a）"
+dropped-all: "{prefix}&a已在指定坐标掉落物品库 &e{library} &a中的 &e{count} &a个模板"
+
+mm-usage: "{prefix}&c用法：/ait mm import [库] | /ait mm scan | /ait mm reload"
+mm-unavailable: "{prefix}&cMythicMobs 不可用或未启用 MM 联动"
+mm-import-start: "{prefix}&7正在从 MythicMobs 导入物品到 &e{library}&7..."
+mm-import-done: "{prefix}&a已导入 &e{count} &a个 MythicMobs 物品到 &e{library}"
+mm-import-failed: "{prefix}&c导入失败：&c{error}"
+mm-scan-done: "{prefix}&aMM 扫描完成：怪物 &e{mobs} &a个，掉落表 &e{tables} &a个，AIT 装备引用 &e{equipment} &a个"
+mm-reloaded: "{prefix}&a已重载 MythicMobs 配置与掉落表"
+
+reload-done: "{prefix}&a配置已重载（数据库连接修改需重启生效）"
+reload-failed: "{prefix}&c重载失败：&c{error}"
+
+gui-take-ok: "{prefix}&a已取出 &e{name}&a（aid &e{aid}&a）× &e{amount}"
+gui-take-full: "{prefix}&e背包已满，多余物品已掉落在脚下"
+gui-take-failed: "{prefix}&c取出失败"
+gui-upload-ok: "{prefix}&a已上传模板 &e{key}&a（aid &e{aid}&a），背包物品未消耗"
+gui-upload-failed: "{prefix}&c上传失败：&c{error}"
+gui-delete-ok: "{prefix}&a已从本库删除模板 &e{key}&a（aid &e{aid}&a）"
+gui-delete-failed: "{prefix}&c删除模板失败"
+gui-clear-hint: "{prefix}&e再连续点击 &c{times} &e次即可清空本页（3 秒内有效）"
+gui-clear-ok: "{prefix}&a已清空本页 &e{count} &a个模板"
+gui-clear-empty: "{prefix}&e本页没有可清空的模板"
+
+pickup-owned: "{prefix}&c该掉落物归属 &e{owner}&c，首次拾取只能由该玩家完成"
+pickup-expired: "{prefix}&c该物品已过期，已自动清除"
+expire-removed: "{prefix}&e背包中有 &c{count} &e个物品已过期并被清除"
+
+debug-usage: "{prefix}&c用法：/ait debug gui <库> [玩家] [页码]"
+debug-gui-header: "{prefix}&7GUI 预览 &e{library}&7：第 &e{page}&7/&e{pages}&7 页，共 &e{total}&7 个模板"
+debug-gui-line: "&8[&e{slot}&8] &7{material} &7× &e{amount} &7{name} &8| &7{lore}"
+
+storage-status: "{prefix}&7存储方式：&e{type}&7（上次记录：&e{active}&7）\n&7数据位置：&f{path}\n&7物品库：&e{libraries} &7个，模板：&e{items} &7个"
+
+list-header: "{prefix}&7物品库 &e{library}&7（第 &e{page}&7/&e{pages}&7 页，共 &e{total}&7 个模板）"
+list-line: "&8- &7aid=&e{aid} &7名=&e{key} &7材质=&e{material} &7数量=&e{amount} &7有效期=&e{expire} &7MM=&e{mm}"
+
+update-usage: "{prefix}&c用法：/ait items update hand <aid>"
+update-hand-empty: "{prefix}&c请把要覆盖的物品拿在主手"
+update-ok: "{prefix}&a已用主手物品覆盖模板 &e{key}&a（aid &e{aid}&a，材质 &e{material}&a）"
+update-failed: "{prefix}&c覆盖模板失败"
+copy-usage: "{prefix}&c用法：/ait items copy <库> <aid|物品名> <新物品名> [目标库]"
+copy-ok: "{prefix}&a已复制为 &e{key}&a（aid &e{aid}&a，库 &e{library}&a）"
+copy-exists: "{prefix}&c物品名已存在：&e{key}"
+copy-failed: "{prefix}&c复制失败：&e{error}"
+rename-usage: "{prefix}&c用法：/ait items rename <库> <aid|物品名> <新物品名>"
+rename-ok: "{prefix}&a已重命名 &e{old}&a → &e{key}&a（aid &e{aid}&a）"
+rename-exists: "{prefix}&c物品名已存在：&e{key}"
+rename-failed: "{prefix}&c重命名失败"
+move-usage: "{prefix}&c用法：/ait items move <源库> <aid|物品名> <目标库>"
+move-ok: "{prefix}&a已把 &e{key}&a 从 &e{from}&a 移动到 &e{to}&a"
+move-same: "{prefix}&c源库与目标库相同：&e{library}"
+move-failed: "{prefix}&c移动失败"
+check-clean: "{prefix}&a校验通过，共 &e{items}&a 个模板没有发现问题"
+check-header: "{prefix}&e发现 &c{count}&e 个问题："
+check-issue: "{prefix}&7- &f{issue}"
+check-footer: "{prefix}&7……还有 &e{more}&7 条，修复后再次执行 /ait items check"
+stats-usage: "{prefix}&c用法：/ait stats [give|drop|pickup|take] [页码]"
+stats-header: "{prefix}&7统计 &e{metric}&7（第 &e{page}&7/&e{pages}&7 页，共 &e{total}&7 条）"
+stats-line: "{prefix}&7#{rank} &f{key} &7(aid &e{aid}&7) &f{name} &7→ &a{count}"
+stats-empty: "{prefix}&7暂无 &e{metric}&7 统计数据"
+backup-start: "{prefix}&7正在导出备份（&e{tag}&7）……"
+backup-ok: "{prefix}&a备份完成：&e{file}&a（{size}）"
+backup-failed: "{prefix}&c备份失败：&e{error}"
+audit-usage: "{prefix}&c用法：/ait audit [行数]"
+audit-header: "{prefix}&e最近 &f{count}&e 条审计记录："
+audit-line: "{prefix}&7{line}"
+audit-empty: "{prefix}&7审计日志为空：&f{file}"
+audit-disabled: "{prefix}&7审计日志已关闭（config.yml → audit.enabled）"
+api-status: "{prefix}&7HTTP API：启用=&f{enabled} &7运行=&f{running} &7模式=&f{readonly}\n&7监听：&f{bind}:{port} &7(&f{url}&7)\n&7Token：&f{token}"
+verify-start: "{prefix}&7正在校验 &e{players}&7 名玩家的背包……"
+verify-clean: "{prefix}&a未发现异常（检查了 &e{players}&a 名玩家）"
+verify-header: "{prefix}&e发现 &c{count}&e 个可疑物品："
+verify-issue: "{prefix}&7- &c{issue}"
+sync-status: "{prefix}&7存储=&f{type} &7同步=&f{mode}"
+pickup-invalid: "{prefix}&c该物品指纹校验失败，可能是被外部插件复制或篡改"

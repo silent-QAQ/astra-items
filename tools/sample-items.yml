@@ -1,0 +1,42 @@
+next-aid: 4
+items:
+- aid: 1
+  library: 'normal'
+  key: 'king_sword'
+  material: 'DIAMOND_SWORD'
+  display-name: '&6&l王者之剑'
+  lore:
+  - '&7传说中由王座守护者持有的长剑'
+  - '&c攻击力 &f+[10~20]'
+  - '&b暴击率 &f[5+2]%'
+  - '&8%player_name% 的收藏'
+  amount: 1
+  expire-at: 0
+  mm-item: ''
+  created-at: 1795686066
+  data: ''
+- aid: 2
+  library: 'normal'
+  key: 'bandit_tunic'
+  material: 'LEATHER_CHESTPLATE'
+  display-name: '&e强盗外衣'
+  lore:
+  - '&7从强盗身上剥下的皮甲'
+  - '&a护甲 &f+[3+2*2]'
+  - '&8有效期 30 天'
+  amount: 1
+  expire-at: 1798278066
+  mm-item: ''
+  created-at: 1795686066
+  data: ''
+- aid: 3
+  library: 'normal'
+  key: 'test_sword'
+  material: 'IRON_SWORD'
+  display-name: '&b测试剑'
+  lore: []
+  amount: 3
+  expire-at: 0
+  mm-item: ''
+  created-at: 1795686066
+  data: ''
