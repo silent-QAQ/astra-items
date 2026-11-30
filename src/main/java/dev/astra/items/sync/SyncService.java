@@ -31,6 +31,7 @@ public final class SyncService implements AutoCloseable {
 
     private volatile boolean running = true;
     private WatchService watchService;
+    private final java.util.Set<java.nio.file.Path> watchedDirs = new java.util.LinkedHashSet<>();
     private Thread watchThread;
     private long lastRevision = -1L;
 
@@ -75,13 +76,29 @@ public final class SyncService implements AutoCloseable {
             Path dir = folder();
             Files.createDirectories(dir);
             watchService = FileSystems.getDefault().newWatchService();
-            dir.register(watchService, StandardWatchEventKinds.ENTRY_MODIFY, StandardWatchEventKinds.ENTRY_CREATE);
+            registerTree(dir);
             watchThread = new Thread(this::watchLoop, "AstraItems-Sync");
             watchThread.setDaemon(true);
             watchThread.start();
-            plugin.getLogger().info("多服同步：监听 YAML 目录 " + dir);
+            plugin.getLogger().info("多服同步：监听 YAML 目录 " + dir + "（含子目录）");
         } catch (IOException error) {
             plugin.getLogger().warning("多服同步：无法监听 YAML 目录：" + error.getMessage());
+        }
+    }
+
+    /** 递归注册目录（含子目录），新建子目录会在事件里补注册。 */
+    private void registerTree(java.nio.file.Path dir) throws IOException {
+        if (!watchedDirs.add(dir)) {
+            return;
+        }
+        dir.register(watchService, StandardWatchEventKinds.ENTRY_MODIFY, StandardWatchEventKinds.ENTRY_CREATE,
+                StandardWatchEventKinds.ENTRY_DELETE);
+        try (var children = Files.newDirectoryStream(dir)) {
+            for (java.nio.file.Path child : children) {
+                if (Files.isDirectory(child)) {
+                    registerTree(child);
+                }
+            }
         }
     }
 
@@ -93,13 +110,24 @@ public final class SyncService implements AutoCloseable {
                     continue;
                 }
                 boolean relevant = false;
+                java.nio.file.Path watched = (java.nio.file.Path) key.watchable();
                 for (var event : key.pollEvents()) {
                     Object context = event.context();
                     if (context == null) {
                         continue;
                     }
-                    String name = context.toString();
-                    if (name.equals("items.yml") || name.equals("libraries.yml") || name.equals("stats.yml")) {
+                    String name = context.toString().toLowerCase(java.util.Locale.ROOT);
+                    java.nio.file.Path child = watched.resolve(name);
+                    if (event.kind() == StandardWatchEventKinds.ENTRY_CREATE && Files.isDirectory(child)) {
+                        try {
+                            registerTree(child);
+                        } catch (IOException error) {
+                            plugin.getLogger().warning("多服同步：注册子目录失败：" + error.getMessage());
+                        }
+                        relevant = true;
+                        continue;
+                    }
+                    if (name.endsWith(".yml") || name.endsWith(".yaml")) {
                         relevant = true;
                     }
                 }

@@ -191,7 +191,8 @@ $内容$概率@分组
 plugins/AstraItems/
   libraries/
     libraries.yml   # 库元数据 + 每个库的成员（aid 列表）
-    items.yml       # 全部模板数据（aid 为全局身份，跨库共享一行）
+    items.yml       # 根目录模板数据（aid 为全局身份，跨库共享一行）
+    <子目录>/*.yml   # 可选：递归合并，可写 items: / libraries: 片段，删改会写回原文件
   storage-state.yml # 记录上次使用的后端，用于切换后自动迁移
 ```
 
@@ -379,7 +380,7 @@ python3 build.py
 
 - `javac --release 21` 编译（离线，无 Maven/Gradle），依赖本机服务端 `lecithin-api` 与插件 jar
 - 内嵌 `sqlite-jdbc 3.49.1.0`、`mysql-connector-j 9.2.0`（含 `META-INF/services/java.sql.Driver` 合并）
-- 运行纯逻辑测试（数学表达式、Lore 随机/表达式/概率与分组、有效期解析、分页、过期与归属规则、DDL、Lore 编解码、YAML 资源结构、YAML 存储读写/成员关系/过期清理/显式 aid、统计累加与持久化、指纹签名/校验、跨后端迁移与 wipe），共 489 项
+- 运行纯逻辑测试（数学表达式、Lore 随机/表达式/概率与分组、有效期解析、分页、过期与归属规则、DDL、Lore 编解码、YAML 资源结构、YAML 存储读写/成员关系/过期清理/显式 aid、统计累加与持久化、指纹签名/校验、跨后端迁移与 wipe），共 502 项
 - 产物：`build/AstraItems-1.0.0.jar`
 
 ## 10. 已实测（本地 Lecithin 26.3）
@@ -470,10 +471,12 @@ api.createItem(new ApiItemDraft("normal", "event_sword", "DIAMOND_SWORD",
 
 ## 11. 已知限制
 
+- YAML 子目录读取实测：`libraries/子目录测试/deep/extra.yml` 启动即被合并（日志“已合并模板文件 …：1 个模板”，模板 aid 自动分配为 38，名称/材质/数量 4 正确）；`items rename` 后改动写回子文件且根 `items.yml` 不含该 aid；运行中新建 `libraries/运行中新建/new.yml` 6 秒内被递归监听并刷新（模板数 15→16），改文件、删文件同样触发刷新（16→15）；删除测试目录后恢复 14 个模板
 - `%astraitems_nbt%` 只输出插件自有标签，不是整件物品的 SNBT；整件物品可用 `%astraitems_nbt_raw%`
 - 世界中的过期掉落物不会被主动清除（Folia 区域安全考虑），只拦截拾取；玩家背包内过期物品会被清理
 - 存储类型/连接修改需重启服务器（重启时自动迁移）；`/ait reload` 只重载配置、提示、GUI、物品缓存（YAML 会重新读盘）与 MM 扫描
 - YAML 每次修改会重写整个 `items.yml`，适合几千条以内的模板；更大规模建议切到 SQLite / MySQL（同样自动迁移）
+- YAML 会递归读取 `libraries/` 子目录中的 `.yml/.yaml`（每个文件可含 `items:` / `libraries:` 片段，`aid` 省略时自动分配）；子目录模板改动会写回原文件，根目录条目仍写 `items.yml`，`aid` 冲突时先加载者优先并打印告警；多服同步也会递归监听子目录
 - `data` 字段是 Base64 的整件物品 NBT，手工编辑时建议留空或保持原值，避免物品损坏；`aid` 必须唯一
 - Lore 概率行在“生成物品”时结算：已经发到玩家手上的物品不会随模板变化；分组配额是“每次生成”的上限，不是账号级累计
 - `$...$概率` 中概率按 `0~1` 小数或百分比理解（`5` = 5%，`1` = 100%，需要 1% 请写 `1%`）

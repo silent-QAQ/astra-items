@@ -42,6 +42,10 @@ public final class YamlStorage implements Storage {
     private final Map<String, Map<Long, Long>> members = new LinkedHashMap<>();
     private long nextAid = 1L;
     private final Map<Long, Map<String, Long>> stats = new LinkedHashMap<>();
+    /** aid -> 来源文件；子目录里的模板写回原文件，根目录条目写回 items.yml。 */
+    private final Map<Long, File> itemSources = new LinkedHashMap<>();
+    /** 读取过的子目录文件（即使条目被删空也要回写，保持删除落盘）。 */
+    private final Set<File> extraItemFiles = new LinkedHashSet<>();
 
     public YamlStorage(Logger logger, File folder) {
         this.logger = logger;
@@ -93,41 +97,126 @@ public final class YamlStorage implements Storage {
         }
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
         for (Map<?, ?> entry : yaml.getMapList("libraries")) {
-            String name = asString(entry.get("name"));
-            if (name == null || name.isBlank()) {
-                continue;
-            }
-            String title = asString(entry.get("title"));
-            long createdAt = asLong(entry.get("created-at"));
-            libraries.put(name, new Library(name, title == null || title.isBlank() ? name : title, createdAt));
-            Map<Long, Long> libraryMembers = new LinkedHashMap<>();
-            Object rawMembers = entry.get("members");
-            if (rawMembers instanceof List<?> list) {
-                for (Object element : list) {
-                    if (element instanceof Map<?, ?> member) {
-                        long aid = asLong(member.get("aid"));
-                        if (aid > 0) {
-                            libraryMembers.put(aid, asLong(member.get("added-at")));
-                        }
+            mergeLibraryEntry(entry);
+        }
+    }
+
+    /** 合并一条库定义：同名库取第一次出现，成员求并集。 */
+    private void mergeLibraryEntry(Map<?, ?> entry) {
+        String name = asString(entry.get("name"));
+        if (name == null || name.isBlank()) {
+            return;
+        }
+        String title = asString(entry.get("title"));
+        long createdAt = asLong(entry.get("created-at"));
+        libraries.putIfAbsent(name, new Library(name, title == null || title.isBlank() ? name : title, createdAt));
+        Map<Long, Long> libraryMembers = members.computeIfAbsent(name, key -> new LinkedHashMap<>());
+        Object rawMembers = entry.get("members");
+        if (rawMembers instanceof List<?> list) {
+            for (Object element : list) {
+                if (element instanceof Map<?, ?> member) {
+                    long aid = asLong(member.get("aid"));
+                    if (aid > 0) {
+                        libraryMembers.putIfAbsent(aid, asLong(member.get("added-at")));
                     }
                 }
             }
-            members.put(name, libraryMembers);
         }
     }
 
     private void loadItems() {
         items.clear();
-        File file = itemsFile();
-        if (!file.isFile()) {
+        itemSources.clear();
+        extraItemFiles.clear();
+        File root = itemsFile();
+        if (root.isFile()) {
+            YamlConfiguration yaml = YamlConfiguration.loadConfiguration(root);
+            nextAid = Math.max(1L, yaml.getLong("next-aid", 1L));
+            loadItemEntries(yaml, root);
+        } else {
             nextAid = 1L;
+        }
+        for (File dir : subDirectories()) {
+            scanDirectory(dir);
+        }
+    }
+
+    private List<File> subDirectories() {
+        List<File> dirs = new ArrayList<>();
+        File[] entries = folder.listFiles();
+        if (entries == null) {
+            return dirs;
+        }
+        for (File entry : entries) {
+            if (entry.isDirectory()) {
+                dirs.add(entry);
+            }
+        }
+        dirs.sort(Comparator.comparing(File::getName));
+        return dirs;
+    }
+
+    /** 递归扫描子目录里的 .yml / .yaml，支持 items / libraries 片段。 */
+    private void scanDirectory(File dir) {
+        File[] entries = dir.listFiles();
+        if (entries == null) {
             return;
         }
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
-        nextAid = Math.max(1L, yaml.getLong("next-aid", 1L));
+        java.util.Arrays.sort(entries, Comparator.comparing(File::getName));
+        for (File entry : entries) {
+            if (entry.isDirectory()) {
+                scanDirectory(entry);
+                continue;
+            }
+            String name = entry.getName().toLowerCase(java.util.Locale.ROOT);
+            if (!name.endsWith(".yml") && !name.endsWith(".yaml")) {
+                continue;
+            }
+            if (entry.getParentFile().equals(folder)
+                    && (name.equals("items.yml") || name.equals("libraries.yml") || name.equals("stats.yml"))) {
+                continue;
+            }
+            loadExtraFile(entry);
+        }
+    }
+
+    private void loadExtraFile(File file) {
+        YamlConfiguration yaml;
+        try {
+            yaml = YamlConfiguration.loadConfiguration(file);
+        } catch (RuntimeException error) {
+            logger.warning("读取额外模板文件失败（" + relative(file) + "）：" + error.getMessage());
+            return;
+        }
+        long declaredNext = yaml.getLong("next-aid", 0L);
+        if (declaredNext > 0L) {
+            nextAid = Math.max(nextAid, declaredNext);
+        }
+        int before = items.size();
+        loadItemEntries(yaml, file);
+        for (Map<?, ?> entry : yaml.getMapList("libraries")) {
+            mergeLibraryEntry(entry);
+        }
+        if (items.size() > before || itemSources.containsValue(file)) {
+            extraItemFiles.add(file);
+            logger.info("已合并模板文件 " + relative(file) + "：" + Math.max(0, items.size() - before) + " 个模板");
+        }
+    }
+
+    private String relative(File file) {
+        String base = folder.getAbsolutePath();
+        String path = file.getAbsolutePath();
+        return path.startsWith(base) ? path.substring(base.length() + 1) : path;
+    }
+
+    private void loadItemEntries(YamlConfiguration yaml, File source) {
         for (Map<?, ?> entry : yaml.getMapList("items")) {
             long aid = asLong(entry.get("aid"));
-            if (aid <= 0) {
+            if (aid <= 0L) {
+                aid = nextAid;
+            }
+            if (items.containsKey(aid)) {
+                logger.warning(relative(source) + " 中的 aid=" + aid + " 已被占用，已跳过（先加载的文件优先）");
                 continue;
             }
             String library = asString(entry.get("library"));
@@ -159,9 +248,8 @@ public final class YamlStorage implements Storage {
                     data,
                     asString(entry.get("mm-item")),
                     asLong(entry.get("created-at")));
-            if (items.put(aid, item) != null) {
-                logger.warning("items.yml 中存在重复 aid=" + aid + "，后出现的条目覆盖了前者");
-            }
+            items.put(aid, item);
+            itemSources.put(aid, source);
             nextAid = Math.max(nextAid, aid + 1);
         }
     }
@@ -270,10 +358,30 @@ public final class YamlStorage implements Storage {
     }
 
     private void saveItems() {
-        YamlConfiguration yaml = new YamlConfiguration();
-        yaml.set("next-aid", nextAid);
-        List<Map<String, Object>> list = new ArrayList<>();
+        Map<File, List<AitItem>> byFile = new LinkedHashMap<>();
         for (AitItem item : items.values()) {
+            File source = itemSources.get(item.aid());
+            if (source == null || source.equals(itemsFile())) {
+                source = itemsFile();
+            }
+            byFile.computeIfAbsent(source, key -> new ArrayList<>()).add(item);
+        }
+        writeItems(itemsFile(), byFile.getOrDefault(itemsFile(), List.of()), true);
+        byFile.remove(itemsFile());
+        Set<File> targets = new LinkedHashSet<>(extraItemFiles);
+        targets.addAll(byFile.keySet());
+        for (File file : targets) {
+            writeItems(file, byFile.getOrDefault(file, List.of()), false);
+        }
+    }
+
+    private void writeItems(File target, List<AitItem> list, boolean root) {
+        YamlConfiguration yaml = new YamlConfiguration();
+        if (root) {
+            yaml.set("next-aid", nextAid);
+        }
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (AitItem item : list) {
             Map<String, Object> entry = new LinkedHashMap<>();
             entry.put("aid", item.aid());
             entry.put("library", item.library());
@@ -288,10 +396,10 @@ public final class YamlStorage implements Storage {
             if (item.data() != null) {
                 entry.put("data", Base64.getEncoder().encodeToString(item.data()));
             }
-            list.add(entry);
+            rows.add(entry);
         }
-        yaml.set("items", list);
-        save(yaml, itemsFile());
+        yaml.set("items", rows);
+        save(yaml, target);
     }
 
     private void save(YamlConfiguration yaml, File target) {
@@ -467,6 +575,7 @@ public final class YamlStorage implements Storage {
     @Override
     public CompletableFuture<Boolean> delete(long aid) {
         return submit(() -> {
+            itemSources.remove(aid);
             if (items.remove(aid) == null) {
                 return false;
             }

@@ -1,12 +1,15 @@
 package dev.astra.items;
 
 import dev.astra.items.model.AitItem;
+import org.bukkit.configuration.file.YamlConfiguration;
 import dev.astra.items.storage.StorageConverter;
 import dev.astra.items.storage.YamlStorage;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Logger;
 
 /** YAML 存储读写、成员关系、过期清理、显式 aid 与跨后端迁移的离线测试。 */
@@ -29,6 +32,7 @@ public final class StorageTests {
             wipe(logger, new File(root, "c"));
             autoLibrary(logger, new File(root, "d"));
             stats(logger, new File(root, "e"));
+            subfolders(logger, new File(root, "f"));
         } catch (Exception error) {
             System.out.println("FAIL: StorageTests 异常 " + error);
             error.printStackTrace();
@@ -162,6 +166,71 @@ public final class StorageTests {
             saved = "";
         }
         check("自动建库结果写回文件", saved.contains("handmade"));
+    }
+
+    private static void subfolders(Logger logger, File dir) throws Exception {
+        YamlStorage storage = new YamlStorage(logger, dir);
+        storage.init().join();
+        storage.createLibrary("normal", "normal").join();
+        AitItem rootItem = storage.insert(new AitItem(0, "normal", "root_gem", "EMERALD", "", List.of(),
+                1, 0L, null, "", 0L), "normal").join();
+
+        File nested = new File(dir, "mm-drop/deep");
+        nested.mkdirs();
+        YamlConfiguration extra = new YamlConfiguration();
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("aid", 100);
+        row.put("library", "normal");
+        row.put("key", "sub_gem");
+        row.put("material", "DIAMOND");
+        row.put("display-name", "&b子目录宝石");
+        row.put("lore", List.of("来自子目录"));
+        row.put("amount", 3);
+        row.put("expire-at", 0L);
+        row.put("mm-item", "");
+        row.put("created-at", 0L);
+        extra.set("items", List.of(row));
+        extra.set("libraries", List.of(Map.of("name", "sublib", "title", "子库", "created-at", 0L,
+                "members", List.of(Map.of("aid", 100, "added-at", 0L)))));
+        extra.save(new File(nested, "items.yml"));
+        storage.close();
+
+        YamlStorage merged = new YamlStorage(logger, dir);
+        merged.init().join();
+        check("子目录模板被加载", merged.countAll().join() == 2L);
+        check("子目录 aid 保留", merged.byAid(100L).join() != null);
+        check("子目录标题/Lore 正确", "&b子目录宝石".equals(merged.byAid(100L).join().displayName())
+                && merged.byAid(100L).join().lore().size() == 1);
+        check("子目录库被合并", merged.libraries().join().stream().anyMatch(lib -> "sublib".equals(lib.name())));
+        check("子目录成员关系生效", merged.items("sublib").join().size() == 1);
+
+        AitItem updated = merged.byAid(100L).join().withContent("DIAMOND_BLOCK", "&b子目录宝石",
+                List.of("已修改"), 5, null);
+        merged.update(updated).join();
+        AitItem created = merged.insert(new AitItem(0, "normal", "new_root", "STONE", "", List.of(),
+                1, 0L, null, "", 0L), "normal").join();
+        merged.close();
+
+        YamlConfiguration subFile = YamlConfiguration.loadConfiguration(new File(nested, "items.yml"));
+        YamlConfiguration rootFile = YamlConfiguration.loadConfiguration(new File(dir, "items.yml"));
+        check("子目录改动写回原子文件", "DIAMOND_BLOCK".equals(subFile.getMapList("items").get(0).get("material")));
+        check("新建模板写入根 items.yml", rootFile.getMapList("items").size() == 2);
+        check("根文件不含子目录模板", rootFile.getMapList("items").stream()
+                .noneMatch(entry -> Long.valueOf(100L).equals(entry.get("aid"))));
+
+        YamlStorage reloaded = new YamlStorage(logger, dir);
+        reloaded.init().join();
+        check("重载后合并数量 3", reloaded.countAll().join() == 3L);
+        check("删除子目录模板", reloaded.delete(100L).join());
+        reloaded.close();
+
+        YamlConfiguration afterDelete = YamlConfiguration.loadConfiguration(new File(nested, "items.yml"));
+        check("子目录文件删除后为空列表", afterDelete.getMapList("items").isEmpty());
+        YamlStorage finalLoad = new YamlStorage(logger, dir);
+        finalLoad.init().join();
+        check("删除后剩余 2 个模板", finalLoad.countAll().join() == 2L);
+        finalLoad.close();
+        check("根模板仍在", rootItem.aid() > 0L && created.aid() > 0L);
     }
 
     private static void stats(Logger logger, File dir) {
