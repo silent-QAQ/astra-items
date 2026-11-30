@@ -46,6 +46,7 @@ AstraItems（/ait）是 Paper/Folia 物品模板库插件：模板保存材质�
 | `/ait debug gui <库> [玩家] [页码]` | 渲染预览：把 GUI 槽位内容打印到控制台（无客户端也能校验布局） | `astraitems.admin` |
 | `/ait debug skills <aid\|物品名>` | 解析并打印模板的技能行（是否有效、技能名、触发条件、定时秒数） | `astraitems.admin` |
 | `/ait debug skill <技能名>` | 检查 MythicMobs 里是否存在该技能 | `astraitems.admin` |
+| `/ait debug item <aid\|物品名>` | 打印构建结果的材质、原版攻击力修饰符、模板标签、技能行数 | `astraitems.admin` |
 | `/ait items update hand <aid>` | 用主手物品覆盖模板的材质/NBT/名称/Lore/数量（保留 aid、物品名、有效期、MM 关联） | `astraitems.admin` |
 | `/ait items copy <库> <aid\|名> <新名> [目标库]` | 复制模板（新 aid、新物品名） | `astraitems.admin` |
 | `/ait items rename <库> <aid\|名> <新名>` | 重命名模板（aid 与成员关系不变） | `astraitems.admin` |
@@ -84,6 +85,7 @@ lore:
 skills:
   enabled: true            # 模板 skills: 行是否生效（需要 MythicMobs）
   debug: false             # 调试：把每次触发的 aid、技能行数、释放结果打到控制台
+  zero-vanilla-attack: true # 带 skills: 的物品和 IRON_SWORD 统一把原版攻击力压到 0（伤害全交给技能），并隐藏原版属性行
 backup:
   enabled: true
   on-start: false          # 启动时备份一次
@@ -268,6 +270,8 @@ items:
 - 只处理主手物品；`~onTimer` 由插件每秒检查一次，按行独立计时
 
 释放方式：通过 MythicMobs 的 `BukkitAPIHelper#castSkill`（反射调用，未装 MM 时自动跳过，不产生硬依赖）。
+
+配合 `skills.zero-vanilla-attack`（默认开）：带 `skills:` 的物品以及所有 `IRON_SWORD` 在构建时会加一条 `minecraft:attack_damage = -100%` 的修饰符并隐藏原版属性行，因此这些武器原版攻击力恒为 0，伤害完全由技能打——同时左键攻击不会产生原版伤害事件，必须依赖下面的挥臂判定。
 
 左键判定走 `PlayerAnimationEvent` 挥臂事件 + 视线射线找目标，因此 **0 攻击力的武器**（靠技能打伤害、原版不产生伤害事件）也能触发 `~onLeftClick` / `~onAttack`；右键走 `PlayerInteractEvent`/`PlayerInteractEntityEvent`，同一玩家同一触发条件 250ms 内去重，避免“挥臂 + 伤害事件”重复释放。技能必须已在 MM 里定义，否则控制台会提示“技能不存在”，`/ait items check` 也会列出。
 
@@ -508,6 +512,7 @@ api.createItem(new ApiItemDraft("normal", "event_sword", "DIAMOND_SWORD",
 ## 11. 已知限制
 
 - YAML 子目录读取实测：`libraries/子目录测试/deep/extra.yml` 启动即被合并（日志“已合并模板文件 …：1 个模板”，模板 aid 自动分配为 38，名称/材质/数量 4 正确）；`items rename` 后改动写回子文件且根 `items.yml` 不含该 aid；运行中新建 `libraries/运行中新建/new.yml` 6 秒内被递归监听并刷新（模板数 15→16），改文件、删文件同样触发刷新（16→15）；删除测试目录后恢复 14 个模板
+- 0 攻击力实测：`/ait debug item 1001` 输出 `材质=IRON_SWORD`、`属性 attack_damage ADD_SCALAR -1.0 槽位=mainhand`、`模板标签 aid=1001 技能行=1`；无技能的重剑模板（#1002）同样带该修饰符；`/ait items check` 校验通过
 - 技能行实测：0 攻击力武器左键攻击实体时原版不产生 `EntityDamageByEntityEvent`，已改为挥臂事件+射线判定（`skills.debug` 可打印每次触发的 aid/技能行/释放结果）；`装备/武器.yml` 中 `skill{s=横刀普攻技能} @self ~onLeftClick` 被正确解析为「技能=横刀普攻技能 触发=onleftclick」（`/ait debug skills 1001`）；探针模板 4 行分别验证有效/无效判定；`/ait debug skill 梦魂灯普攻` 返回存在、`横刀普攻技能` 返回不存在，说明已通过反射接到 MythicMobs 技能表；`/ait items check` 对 194 个装备模板列出缺失技能（这些技能名尚未在 MM 中定义）
 - `%astraitems_nbt%` 只输出插件自有标签，不是整件物品的 SNBT；整件物品可用 `%astraitems_nbt_raw%`
 - 世界中的过期掉落物不会被主动清除（Folia 区域安全考虑），只拦截拾取；玩家背包内过期物品会被清理

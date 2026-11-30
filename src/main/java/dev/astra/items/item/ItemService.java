@@ -519,6 +519,16 @@ public final class ItemService {
                 }
                 meta.setLore(rendered);
             }
+            if (plugin.config().zeroVanillaAttack()
+                    && (!item.skills().isEmpty() || stack.getType() == org.bukkit.Material.IRON_SWORD)) {
+                // 技能武器：把原版攻击力压到 0，伤害完全交给 MythicMobs 技能
+                meta.addAttributeModifier(org.bukkit.attribute.Attribute.ATTACK_DAMAGE,
+                        new org.bukkit.attribute.AttributeModifier(
+                                new org.bukkit.NamespacedKey(plugin, "zero-attack"), -1.0D,
+                                org.bukkit.attribute.AttributeModifier.Operation.ADD_SCALAR,
+                                org.bukkit.inventory.EquipmentSlotGroup.MAINHAND));
+                meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES);
+            }
             stack.setItemMeta(meta);
         }
         long expireAt = expireOverride >= 0L

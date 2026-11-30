@@ -701,6 +701,36 @@ public final class AitCommand implements TabExecutor {
                 });
     }
 
+    /** 诊断：构建一次物品，打印材质/攻击力修饰符/技能行/模板标签。 */
+    private void debugItem(CommandSender sender, String token) {
+        AitItem item = resolveAid(token);
+        if (item == null) {
+            sender.sendMessage(Colors.color("&c模板不存在: " + token));
+            return;
+        }
+        org.bukkit.inventory.ItemStack stack = plugin.items().build(item, null, -1L, null);
+        sender.sendMessage(Colors.color("&b模板 #" + item.aid() + " " + item.key()
+                + " 材质=" + stack.getType() + " 数量=" + stack.getAmount()));
+        org.bukkit.inventory.meta.ItemMeta meta = stack.getItemMeta();
+        if (meta != null) {
+            sender.sendMessage(Colors.color("&7显示名=" + meta.getDisplayName()
+                    + " Lore行=" + (meta.getLore() == null ? 0 : meta.getLore().size())));
+            var modifiers = meta.getAttributeModifiers();
+            if (modifiers == null || modifiers.isEmpty()) {
+                sender.sendMessage(Colors.color("&7属性修饰符：无（原版攻击力照常生效）"));
+            } else {
+                for (var entry : modifiers.entries()) {
+                    sender.sendMessage(Colors.color("&7属性 " + entry.getKey()
+                            + " " + entry.getValue().getOperation() + " " + entry.getValue().getAmount()
+                            + " 槽位=" + entry.getValue().getSlotGroup()));
+                }
+            }
+        }
+        sender.sendMessage(Colors.color("&7模板标签 aid=" + dev.astra.items.model.ItemTag.aidOf(stack)
+                + " 技能行=" + item.skills().size()
+                + " 解析=" + plugin.skills().lines(item).size()));
+    }
+
     /** 诊断：解析并打印模板里的 MythicMobs 技能行。 */
     private void debugSkills(CommandSender sender, String[] args) {
         if (args.length < 3) {
@@ -730,6 +760,10 @@ public final class AitCommand implements TabExecutor {
         }
         if (args.length >= 2 && args[1].equalsIgnoreCase("skills")) {
             debugSkills(sender, args);
+            return;
+        }
+        if (args.length >= 3 && args[1].equalsIgnoreCase("item")) {
+            debugItem(sender, args[2]);
             return;
         }
         if (args.length >= 3 && args[1].equalsIgnoreCase("skill")) {

@@ -40,6 +40,7 @@ public final class Config {
     private final boolean mythicReloadDropTables;
     private final boolean skillsEnabled;
     private final boolean skillsDebug;
+    private final boolean zeroVanillaAttack;
     private final boolean apiReadOnly;
     private final boolean backupEnabled;
     private final boolean backupOnStart;
@@ -95,6 +96,7 @@ public final class Config {
         this.mythicReloadDropTables = file.getBoolean("mythic.reload-drop-tables-on-enable", true);
         this.skillsEnabled = file.getBoolean("skills.enabled", true);
         this.skillsDebug = file.getBoolean("skills.debug", false);
+        this.zeroVanillaAttack = file.getBoolean("skills.zero-vanilla-attack", true);
         this.apiReadOnly = file.getBoolean("api.read-only", true);
         this.backupEnabled = file.getBoolean("backup.enabled", true);
         this.backupOnStart = file.getBoolean("backup.on-start", false);
@@ -194,6 +196,10 @@ public final class Config {
 
     public boolean skillsDebug() {
         return skillsDebug;
+    }
+
+    public boolean zeroVanillaAttack() {
+        return zeroVanillaAttack;
     }
 
     public boolean apiReadOnly() {
