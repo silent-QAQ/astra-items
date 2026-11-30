@@ -38,6 +38,7 @@ public final class Config {
     private final int wornDropMin;
     private final int wornDropMax;
     private final boolean mythicReloadDropTables;
+    private final boolean skillsEnabled;
     private final boolean apiReadOnly;
     private final boolean backupEnabled;
     private final boolean backupOnStart;
@@ -91,6 +92,7 @@ public final class Config {
         this.wornDropMin = Math.max(1, file.getInt("mythic.worn-drop.min-amount", 1));
         this.wornDropMax = Math.max(this.wornDropMin, file.getInt("mythic.worn-drop.max-amount", 1));
         this.mythicReloadDropTables = file.getBoolean("mythic.reload-drop-tables-on-enable", true);
+        this.skillsEnabled = file.getBoolean("skills.enabled", true);
         this.apiReadOnly = file.getBoolean("api.read-only", true);
         this.backupEnabled = file.getBoolean("backup.enabled", true);
         this.backupOnStart = file.getBoolean("backup.on-start", false);
@@ -182,6 +184,10 @@ public final class Config {
 
     public boolean groupHintsVisible() {
         return groupHintsVisible;
+    }
+
+    public boolean skillsEnabled() {
+        return skillsEnabled;
     }
 
     public boolean apiReadOnly() {

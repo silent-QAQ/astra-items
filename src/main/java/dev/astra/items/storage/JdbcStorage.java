@@ -58,6 +58,13 @@ public final class JdbcStorage implements Storage {
                 for (String sql : Schema.statements(mysql, prefix)) {
                     statement.execute(sql);
                 }
+                for (String sql : Schema.migrations(mysql, prefix)) {
+                    try {
+                        statement.execute(sql);
+                    } catch (SQLException ignored) {
+                        // 列已存在
+                    }
+                }
             }
             return null;
         });
@@ -177,9 +184,9 @@ public final class JdbcStorage implements Storage {
             long now = now();
             boolean explicit = item.aid() > 0;
             String sql = "INSERT INTO " + prefix + "item (" + (explicit ? "aid, " : "")
-                    + "item_key, material, display_name, lore, item_data, amount, expire_at, mm_item,"
+                    + "item_key, material, display_name, lore, item_data, amount, expire_at, mm_item, skills,"
                     + " created_at, updated_at) VALUES (" + (explicit ? "?, " : "")
-                    + "?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    + "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
             long aid;
             try (PreparedStatement statement = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
                 int index = 1;
@@ -198,6 +205,7 @@ public final class JdbcStorage implements Storage {
                 statement.setInt(index++, item.amount());
                 statement.setLong(index++, item.expireAt());
                 statement.setString(index++, item.mmItem());
+                statement.setString(index++, dev.astra.items.util.SkillCodec.encode(item.skills()));
                 statement.setLong(index++, now);
                 statement.setLong(index, now);
                 statement.executeUpdate();
@@ -221,7 +229,7 @@ public final class JdbcStorage implements Storage {
     public CompletableFuture<Boolean> update(AitItem item) {
         return submit(connection -> {
             String sql = "UPDATE " + prefix + "item SET item_key = ?, material = ?, display_name = ?, lore = ?,"
-                    + " item_data = ?, amount = ?, expire_at = ?, mm_item = ?, updated_at = ? WHERE aid = ?";
+                    + " item_data = ?, amount = ?, expire_at = ?, mm_item = ?, skills = ?, updated_at = ? WHERE aid = ?";
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setString(1, item.key());
                 statement.setString(2, item.material());
@@ -235,8 +243,9 @@ public final class JdbcStorage implements Storage {
                 statement.setInt(6, item.amount());
                 statement.setLong(7, item.expireAt());
                 statement.setString(8, item.mmItem());
-                statement.setLong(9, now());
-                statement.setLong(10, item.aid());
+                statement.setString(9, dev.astra.items.util.SkillCodec.encode(item.skills()));
+                statement.setLong(10, now());
+                statement.setLong(11, item.aid());
                 return statement.executeUpdate() > 0;
             }
         });
@@ -510,8 +519,17 @@ public final class JdbcStorage implements Storage {
                 result.getLong("expire_at"),
                 result.getBytes("item_data"),
                 result.getString("mm_item"),
-                result.getLong("created_at")
+                result.getLong("created_at"),
+                dev.astra.items.util.SkillCodec.decode(safeString(result, "skills"))
         );
+    }
+
+    private String safeString(ResultSet result, String column) {
+        try {
+            return result.getString(column);
+        } catch (SQLException error) {
+            return null;
+        }
     }
 
     private interface SqlWork<T> {

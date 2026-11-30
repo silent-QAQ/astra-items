@@ -53,6 +53,7 @@ public final class ApiFacade implements AstraItemsApi {
         out.put("papi", plugin.getServer().getPluginManager().getPlugin("PlaceholderAPI") != null);
         out.put("legendcore", plugin.getServer().getPluginManager().getPlugin("LegendCore") != null);
         out.put("security", plugin.config().serialEnabled());
+        out.put("skills", plugin.config().skillsEnabled());
         out.put("readOnlyHttp", plugin.config().apiReadOnly());
         return out;
     }

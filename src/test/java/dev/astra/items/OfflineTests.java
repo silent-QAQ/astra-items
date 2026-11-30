@@ -35,6 +35,7 @@ public final class OfflineTests {
         placeholders();
         probabilityLore();
         signature();
+        skills();
         storage();
         resources();
         System.out.println("OfflineTests: passed=" + passed + ", failed=" + failed);
@@ -282,6 +283,52 @@ public final class OfflineTests {
         }
         check(label + "期望 " + expected + " 实际 " + actual,
                 java.util.Objects.equals(expected, actual));
+    }
+
+    private static void skills() {
+        dev.astra.items.skill.SkillLine ok =
+                dev.astra.items.skill.SkillLines.parse("skill{s=横刀普攻技能} @self ~onLeftClick");
+        eq(true, ok.valid());
+        eq("横刀普攻技能", ok.skillName());
+        eq("onleftclick", ok.trigger());
+        eq(0, ok.timerSeconds());
+
+        dev.astra.items.skill.SkillLine timer =
+                dev.astra.items.skill.SkillLines.parse("skill{s=毒雾} @target ~onTimer:5");
+        eq(true, timer.valid());
+        eq("毒雾", timer.skillName());
+        eq("ontimer", timer.trigger());
+        eq(5, timer.timerSeconds());
+        eq(true, timer.timer());
+
+        dev.astra.items.skill.SkillLine noTrigger =
+                dev.astra.items.skill.SkillLines.parse("skill{s=无触发} @self");
+        eq(false, noTrigger.valid());
+        check("缺少触发条件应报错", noTrigger.error() != null && noTrigger.error().contains("~on"));
+
+        dev.astra.items.skill.SkillLine noName =
+                dev.astra.items.skill.SkillLines.parse("ignite{ticks=20} @self ~onAttack");
+        eq(false, noName.valid());
+
+        dev.astra.items.skill.SkillLine badTimer =
+                dev.astra.items.skill.SkillLines.parse("skill{s=x} @self ~onTimer:abc");
+        eq(false, badTimer.valid());
+
+        List<dev.astra.items.skill.SkillLine> parsed = dev.astra.items.skill.SkillLines.parseAll(
+                List.of("skill{s=a} @self ~onLeftClick", "", "# 注释", "bad"));
+        eq(2, parsed.size());
+
+        dev.astra.items.model.AitItem withSkills = new dev.astra.items.model.AitItem(1, "normal", "k", "STONE",
+                "", List.of(), 1, 0L, null, "", 0L, List.of("skill{s=a} @self ~onLeftClick"));
+        eq(1, withSkills.skills().size());
+        eq(1, withSkills.withLibrary("x").skills().size());
+        eq(1, withSkills.withExpireAt(9L).skills().size());
+        eq(1, withSkills.withContent("DIRT", "", List.of(), 1, null).skills().size());
+        eq(0, new dev.astra.items.model.AitItem(2, "normal", "k2", "STONE", "", List.of(), 1, 0L,
+                null, "", 0L).skills().size());
+        eq("", dev.astra.items.util.SkillCodec.encode(List.of()));
+        eq(List.of("a", "b"), dev.astra.items.util.SkillCodec.decode(
+                dev.astra.items.util.SkillCodec.encode(List.of("a", "b"))));
     }
 
     private static void throwsOn(String expression) {

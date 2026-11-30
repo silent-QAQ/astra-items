@@ -701,9 +701,42 @@ public final class AitCommand implements TabExecutor {
                 });
     }
 
+    /** 诊断：解析并打印模板里的 MythicMobs 技能行。 */
+    private void debugSkills(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            sender.sendMessage(Colors.color("&c用法: /ait debug skills <aid|物品名>"));
+            return;
+        }
+        AitItem item = resolveAid(args[2]);
+        if (item == null) {
+            sender.sendMessage(Colors.color("&c模板不存在: " + args[2]));
+            return;
+        }
+        long aid = item.aid();
+        List<dev.astra.items.skill.SkillLine> lines = plugin.skills().lines(item);
+        sender.sendMessage(Colors.color("&b模板 #" + aid + " " + item.key() + " 共 " + lines.size() + " 条技能行"));
+        for (dev.astra.items.skill.SkillLine line : lines) {
+            String state = line.valid() ? "&a有效" : "&c无效：" + line.error();
+            sender.sendMessage(Colors.color("&7- " + state + " &f" + line.raw()
+                    + (line.valid() ? " &7(技能=" + line.skillName() + " 触发=" + line.trigger()
+                    + (line.timer() ? ":" + line.timerSeconds() + "s" : "") + ")" : "")));
+        }
+    }
+
     /** 诊断：渲染指定库的 GUI 并把槽位内容打印到控制台，便于无客户端时校验布局。 */
     private void debug(CommandSender sender, String[] args) {
         if (!require(sender, PERM_ADMIN)) {
+            return;
+        }
+        if (args.length >= 2 && args[1].equalsIgnoreCase("skills")) {
+            debugSkills(sender, args);
+            return;
+        }
+        if (args.length >= 3 && args[1].equalsIgnoreCase("skill")) {
+            String name = args[2];
+            boolean exists = plugin.skills().mmHasSkill(name);
+            sender.sendMessage(Colors.color("&bMythicMobs 技能 " + name + "："
+                    + (exists ? "&a存在" : "&c不存在（或未安装 MythicMobs）")));
             return;
         }
         if (args.length < 3 || !args[1].equalsIgnoreCase("gui")) {

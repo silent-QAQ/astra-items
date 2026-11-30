@@ -377,6 +377,19 @@ public final class ItemService {
                     && !plugin.mythic().itemExists(item.mmItem())) {
                 issues.add(prefix + "：MythicMobs 物品不存在 " + item.mmItem());
             }
+            for (dev.astra.items.skill.SkillLine line : plugin.skills().lines(item)) {
+                if (!line.valid()) {
+                    issues.add(prefix + "：技能行无效（" + line.error() + "）：" + line.raw());
+                    continue;
+                }
+                if (!dev.astra.items.skill.SkillLines.KNOWN_TRIGGERS.contains(line.trigger())) {
+                    issues.add(prefix + "：技能行触发条件不受支持 ~" + line.trigger() + "：" + line.raw());
+                }
+                if (plugin.mythic() != null && plugin.mythic().available()
+                        && !plugin.skills().mmHasSkill(line.skillName())) {
+                    issues.add(prefix + "：MythicMobs 技能不存在 " + line.skillName());
+                }
+            }
             List<String> lore = item.lore();
             for (int index = 0; index < lore.size(); index++) {
                 String line = lore.get(index);

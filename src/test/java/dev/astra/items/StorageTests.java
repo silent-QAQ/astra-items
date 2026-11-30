@@ -231,6 +231,30 @@ public final class StorageTests {
         check("删除后剩余 2 个模板", finalLoad.countAll().join() == 2L);
         finalLoad.close();
         check("根模板仍在", rootItem.aid() > 0L && created.aid() > 0L);
+        withSkills(logger, new File(dir.getParentFile(), "g"));
+    }
+
+    private static void withSkills(Logger logger, File dir) {
+        YamlStorage storage = new YamlStorage(logger, dir);
+        storage.init().join();
+        storage.createLibrary("normal", "normal").join();
+        AitItem blade = storage.insert(new AitItem(0, "normal", "blade", "IRON_SWORD", "&f刀", List.of(),
+                1, 0L, null, "", 0L, List.of("skill{s=横刀普攻技能} @self ~onLeftClick")), "normal").join();
+        storage.close();
+
+        YamlStorage reloaded = new YamlStorage(logger, dir);
+        reloaded.init().join();
+        AitItem loaded = reloaded.byAid(blade.aid()).join();
+        check("YAML 技能行持久化", loaded != null && loaded.skills().size() == 1
+                && loaded.skills().get(0).contains("横刀普攻技能"));
+        reloaded.update(loaded.withSkills(List.of("skill{s=a} @self ~onLeftClick",
+                "skill{s=b} @self ~onRightClick"))).join();
+        reloaded.close();
+
+        YamlStorage again = new YamlStorage(logger, dir);
+        again.init().join();
+        check("YAML 技能行更新后持久化", again.byAid(blade.aid()).join().skills().size() == 2);
+        again.close();
     }
 
     private static void stats(Logger logger, File dir) {

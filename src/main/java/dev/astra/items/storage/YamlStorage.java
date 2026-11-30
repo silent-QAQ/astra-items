@@ -236,6 +236,13 @@ public final class YamlStorage implements Storage {
                     logger.warning("物品 aid=" + aid + " 的 NBT 数据不是合法 Base64，已忽略该字段");
                 }
             }
+            List<String> skills = new ArrayList<>();
+            Object rawSkills = entry.get("skills");
+            if (rawSkills instanceof List<?> list) {
+                for (Object line : list) {
+                    skills.add(asString(line));
+                }
+            }
             AitItem item = new AitItem(
                     aid,
                     library == null ? "" : library,
@@ -247,7 +254,8 @@ public final class YamlStorage implements Storage {
                     asLong(entry.get("expire-at")),
                     data,
                     asString(entry.get("mm-item")),
-                    asLong(entry.get("created-at")));
+                    asLong(entry.get("created-at")),
+                    skills);
             items.put(aid, item);
             itemSources.put(aid, source);
             nextAid = Math.max(nextAid, aid + 1);
@@ -391,6 +399,7 @@ public final class YamlStorage implements Storage {
             entry.put("lore", new ArrayList<>(item.lore()));
             entry.put("amount", item.amount());
             entry.put("expire-at", item.expireAt());
+            entry.put("skills", new ArrayList<>(item.skills()));
             entry.put("mm-item", item.mmItem());
             entry.put("created-at", item.createdAt());
             if (item.data() != null) {

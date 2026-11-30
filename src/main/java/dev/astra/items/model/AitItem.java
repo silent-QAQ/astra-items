@@ -16,9 +16,16 @@ public final class AitItem {
     private final byte[] data;
     private final String mmItem;
     private final long createdAt;
+    /** MythicMobs 技能行，例如 skill{s=横刀普攻技能} @self ~onLeftClick。 */
+    private final List<String> skills;
 
     public AitItem(long aid, String library, String key, String material, String displayName, List<String> lore,
                    int amount, long expireAt, byte[] data, String mmItem, long createdAt) {
+        this(aid, library, key, material, displayName, lore, amount, expireAt, data, mmItem, createdAt, List.of());
+    }
+
+    public AitItem(long aid, String library, String key, String material, String displayName, List<String> lore,
+                   int amount, long expireAt, byte[] data, String mmItem, long createdAt, List<String> skills) {
         this.aid = aid;
         this.library = library;
         this.key = key;
@@ -30,6 +37,7 @@ public final class AitItem {
         this.data = data;
         this.mmItem = mmItem == null ? "" : mmItem;
         this.createdAt = createdAt;
+        this.skills = skills == null ? List.of() : List.copyOf(skills);
     }
 
     public long aid() {
@@ -76,31 +84,45 @@ public final class AitItem {
         return createdAt;
     }
 
+    public List<String> skills() {
+        return skills;
+    }
+
     public AitItem withAid(long newAid) {
-        return new AitItem(newAid, library, key, material, displayName, lore, amount, expireAt, data, mmItem, createdAt);
+        return new AitItem(newAid, library, key, material, displayName, lore, amount, expireAt, data, mmItem,
+                createdAt, skills);
     }
 
     public AitItem withLibrary(String newLibrary) {
-        return new AitItem(aid, newLibrary, key, material, displayName, lore, amount, expireAt, data, mmItem, createdAt);
+        return new AitItem(aid, newLibrary, key, material, displayName, lore, amount, expireAt, data, mmItem,
+                createdAt, skills);
     }
 
     public AitItem withKey(String newKey) {
-        return new AitItem(aid, library, newKey, material, displayName, lore, amount, expireAt, data, mmItem, createdAt);
+        return new AitItem(aid, library, newKey, material, displayName, lore, amount, expireAt, data, mmItem,
+                createdAt, skills);
     }
 
     public AitItem withCreatedAt(long newCreatedAt) {
-        return new AitItem(aid, library, key, material, displayName, lore, amount, expireAt, data, mmItem, newCreatedAt);
+        return new AitItem(aid, library, key, material, displayName, lore, amount, expireAt, data, mmItem,
+                newCreatedAt, skills);
     }
 
     /** 用新材质/NBT/名称/Lore/数量覆盖内容，保留 aid、key、库、有效期与 MM 关联。 */
     public AitItem withContent(String newMaterial, String newDisplayName, List<String> newLore,
                                int newAmount, byte[] newData) {
         return new AitItem(aid, library, key, newMaterial, newDisplayName, newLore, newAmount,
-                expireAt, newData, mmItem, createdAt);
+                expireAt, newData, mmItem, createdAt, skills);
     }
 
     public AitItem withExpireAt(long newExpireAt) {
-        return new AitItem(aid, library, key, material, displayName, lore, amount, newExpireAt, data, mmItem, createdAt);
+        return new AitItem(aid, library, key, material, displayName, lore, amount, newExpireAt, data, mmItem,
+                createdAt, skills);
+    }
+
+    public AitItem withSkills(List<String> newSkills) {
+        return new AitItem(aid, library, key, material, displayName, lore, amount, expireAt, data, mmItem,
+                createdAt, newSkills);
     }
 
     /** 复制一份 Lore 列表用于渲染，避免调用方修改内部状态。 */

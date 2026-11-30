@@ -44,6 +44,8 @@ AstraItems（/ait）是 Paper/Folia 物品模板库插件：模板保存材质�
 | `/ait reload` | 重载配置/提示/GUI/物品缓存（YAML 会重新读盘；数据库连接需重启） | `astraitems.admin` |
 | `/ait storage` | 查看当前存储方式、数据位置与库/模板数量 | `astraitems.admin` |
 | `/ait debug gui <库> [玩家] [页码]` | 渲染预览：把 GUI 槽位内容打印到控制台（无客户端也能校验布局） | `astraitems.admin` |
+| `/ait debug skills <aid\|物品名>` | 解析并打印模板的技能行（是否有效、技能名、触发条件、定时秒数） | `astraitems.admin` |
+| `/ait debug skill <技能名>` | 检查 MythicMobs 里是否存在该技能 | `astraitems.admin` |
 | `/ait items update hand <aid>` | 用主手物品覆盖模板的材质/NBT/名称/Lore/数量（保留 aid、物品名、有效期、MM 关联） | `astraitems.admin` |
 | `/ait items copy <库> <aid\|名> <新名> [目标库]` | 复制模板（新 aid、新物品名） | `astraitems.admin` |
 | `/ait items rename <库> <aid\|名> <新名>` | 重命名模板（aid 与成员关系不变） | `astraitems.admin` |
@@ -79,6 +81,8 @@ database:
 lore:
   # 是否把 {@分组 < 上限,...} 声明行显示在游戏内（默认隐藏，且不占用 Lore 行）
   group-hints-visible: false
+skills:
+  enabled: true            # 模板 skills: 行是否生效（需要 MythicMobs）
 backup:
   enabled: true
   on-start: false          # 启动时备份一次
@@ -240,7 +244,36 @@ items:
 
 所有 SQL 参数化；单线程 DB 执行器串行执行；写操作显式事务；SQLite 开启 WAL / busy_timeout / 外键。
 
-### 4.3 备份 / 统计 / 审计 / 接口
+### 4.3 技能行（MythicMobs）
+
+模板可以带 `skills:` 列表，用 MythicMobs 的技能行语法，物品被点击/攻击等时释放：
+
+```yaml
+items:
+- aid: 1001
+  key: hengdao_1
+  material: IRON_SWORD
+  display-name: "&f粗糙横刀"
+  skills:
+  - "skill{s=横刀普攻技能} @self ~onLeftClick"
+  - "skill{s=横刀右键} @self ~onRightClick"
+  - "skill{s=横刀被动} @self ~onTimer:5"
+```
+
+支持写法：
+
+- 技能名：`skill{s=名字}`（也接受 `Skill{S=名字}`，取第一个 `s=`）
+- 触发条件：`~onLeftClick`、`~onRightClick`、`~onAttack`、`~onDamaged`、`~onDeath`、`~onKill`、`~onConsume`、`~onTimer:<秒>`
+- 只处理主手物品；`~onTimer` 由插件每秒检查一次，按行独立计时
+
+释放方式：通过 MythicMobs 的 `BukkitAPIHelper#castSkill`（反射调用，未装 MM 时自动跳过，不产生硬依赖）。技能必须已在 MM 里定义，否则控制台会提示“技能不存在”，`/ait items check` 也会列出。
+
+相关指令：`/ait debug skills <aid>` 看解析结果，`/ait debug skill <名字>` 查 MM 是否存在该技能；开关为 `skills.enabled`。
+
+注意：技能行只存在模板里（不写进物品 NBT），因此 GUI 上传/API 新建的模板默认没有技能行，需要手工在 YAML 里补。
+
+
+### 4.4 备份 / 统计 / 审计 / 接口
 
 | 内容 | 位置 | 说明 |
 | --- | --- | --- |
@@ -267,7 +300,7 @@ HTTP API：
 - MySQL：轮询 `ait_meta.revision`，任一台服务器写数据后其它服自动刷新；
 - SQLite：单机存储，不参与同步。
 
-### 4.4 切换存储后的自动迁移
+### 4.5 切换存储后的自动迁移
 
 1. 每次启动把当前生效的后端写入 `storage-state.yml` 的 `active`。
 2. 如果 `database.type` 与 `active` 不一致，且来源后端有数据：先按 `convert.overwrite` 决定是否清空目标，再用**显式 aid** 写入全部库、模板与成员关系（NBT 里的 aid 在切换后继续有效）。
@@ -380,7 +413,7 @@ python3 build.py
 
 - `javac --release 21` 编译（离线，无 Maven/Gradle），依赖本机服务端 `lecithin-api` 与插件 jar
 - 内嵌 `sqlite-jdbc 3.49.1.0`、`mysql-connector-j 9.2.0`（含 `META-INF/services/java.sql.Driver` 合并）
-- 运行纯逻辑测试（数学表达式、Lore 随机/表达式/概率与分组、有效期解析、分页、过期与归属规则、DDL、Lore 编解码、YAML 资源结构、YAML 存储读写/成员关系/过期清理/显式 aid、统计累加与持久化、指纹签名/校验、跨后端迁移与 wipe），共 502 项
+- 运行纯逻辑测试（数学表达式、Lore 随机/表达式/概率与分组、有效期解析、分页、过期与归属规则、DDL、Lore 编解码、YAML 资源结构、YAML 存储读写/成员关系/过期清理/显式 aid、统计累加与持久化、指纹签名/校验、跨后端迁移与 wipe），共 525 项
 - 产物：`build/AstraItems-1.0.0.jar`
 
 ## 10. 已实测（本地 Lecithin 26.3）
@@ -472,6 +505,7 @@ api.createItem(new ApiItemDraft("normal", "event_sword", "DIAMOND_SWORD",
 ## 11. 已知限制
 
 - YAML 子目录读取实测：`libraries/子目录测试/deep/extra.yml` 启动即被合并（日志“已合并模板文件 …：1 个模板”，模板 aid 自动分配为 38，名称/材质/数量 4 正确）；`items rename` 后改动写回子文件且根 `items.yml` 不含该 aid；运行中新建 `libraries/运行中新建/new.yml` 6 秒内被递归监听并刷新（模板数 15→16），改文件、删文件同样触发刷新（16→15）；删除测试目录后恢复 14 个模板
+- 技能行实测：`装备/武器.yml` 中 `skill{s=横刀普攻技能} @self ~onLeftClick` 被正确解析为「技能=横刀普攻技能 触发=onleftclick」（`/ait debug skills 1001`）；探针模板 4 行分别验证有效/无效判定；`/ait debug skill 梦魂灯普攻` 返回存在、`横刀普攻技能` 返回不存在，说明已通过反射接到 MythicMobs 技能表；`/ait items check` 对 194 个装备模板列出缺失技能（这些技能名尚未在 MM 中定义）
 - `%astraitems_nbt%` 只输出插件自有标签，不是整件物品的 SNBT；整件物品可用 `%astraitems_nbt_raw%`
 - 世界中的过期掉落物不会被主动清除（Folia 区域安全考虑），只拦截拾取；玩家背包内过期物品会被清理
 - 存储类型/连接修改需重启服务器（重启时自动迁移）；`/ait reload` 只重载配置、提示、GUI、物品缓存（YAML 会重新读盘）与 MM 扫描
@@ -483,4 +517,7 @@ api.createItem(new ApiItemDraft("normal", "event_sword", "DIAMOND_SWORD",
 - 备份只导出库与模板（`items.yml` + `libraries.yml`），不含统计与审计日志
 - 指纹校验只能发现“无指纹/指纹不匹配/跨玩家同序列号”这类异常；玩家正常拆分堆叠会共用同一序列号，属正常现象
 - HTTP API 发放只对在线玩家生效，离线补发需由其它插件/定时任务实现
+- 技能行只支持 `skill{s=技能名}` 形式与常用 `~onXxx` 触发；`@target`/`@trigger` 会把事件目标作为 MM 目标传入，其余复杂选择器（`@EntitiesInRadius` 等）与行内其它机制（`ignite{...}`）不支持
+- 技能行保存在模板层，不写入物品 NBT：模板改名/复制会保留，GUI 上传和 API 新建不会带技能行
+- `~onLeftClick`/`~onRightClick` 在空挥与点方块时都会触发，需要更精细的判定请用 MM 技能内部条件
 - 迁移不会保留库的创建时间（`created-at` 记为迁移时间），模板的 `created-at` 会保留

@@ -87,6 +87,10 @@ mythic:
   reload-drop-tables-on-enable: true
 
 # 备份：把当前存储导出为 YAML 快照并打包到 plugins/AstraItems/backups/
+skills:
+  # 是否让模板的 skills: 行（MythicMobs 技能）生效
+  enabled: true
+
 backup:
   enabled: true
   on-start: false          # 启动时自动备份一次

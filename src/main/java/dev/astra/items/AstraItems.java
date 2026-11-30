@@ -67,6 +67,7 @@ public final class AstraItems extends JavaPlugin {
     private final java.util.concurrent.atomic.AtomicLong lastLocalWrite =
             new java.util.concurrent.atomic.AtomicLong(0L);
     private AstraItemsApi apiFacade;
+    private dev.astra.items.skill.SkillService skills;
     private boolean papiAvailable;
     private boolean closing;
 
@@ -87,6 +88,7 @@ public final class AstraItems extends JavaPlugin {
         guiConfig = GuiConfig.load(this, config.guiTitle());
         gui = new GuiService(this, guiConfig);
         drops = new DropService(this);
+        skills = new dev.astra.items.skill.SkillService(this);
         mythic = new MythicHook(this);
         audit = new AuditService(this, getDataFolder(), config.auditEnabled(), config.auditFile());
         backup = new BackupService(this, getDataFolder(), config.backupKeep());
@@ -99,6 +101,9 @@ public final class AstraItems extends JavaPlugin {
                 org.bukkit.plugin.ServicePriority.Normal);
         Bukkit.getPluginManager().registerEvents(gui, this);
         Bukkit.getPluginManager().registerEvents(new PickupListener(this), this);
+        if (config.skillsEnabled()) {
+            Bukkit.getPluginManager().registerEvents(new dev.astra.items.skill.SkillListener(this), this);
+        }
 
         papiAvailable = Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null;
         if (!papiAvailable) {
@@ -128,6 +133,9 @@ public final class AstraItems extends JavaPlugin {
         }
         expiry = new ExpiryService(this);
         expiry.start();
+        if (skills != null && config.skillsEnabled()) {
+            skills.start();
+        }
         if (mythic != null) {
             mythic.start();
         }
@@ -188,6 +196,9 @@ public final class AstraItems extends JavaPlugin {
         }
         if (expiry != null) {
             expiry.stop();
+        }
+        if (skills != null) {
+            skills.stop();
         }
         if (mythic != null) {
             mythic.disable();
@@ -519,6 +530,10 @@ public final class AstraItems extends JavaPlugin {
 
     public String secret() {
         return secret;
+    }
+
+    public dev.astra.items.skill.SkillService skills() {
+        return skills;
     }
 
     public AstraItemsApi api() {
