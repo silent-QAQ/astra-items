@@ -22,6 +22,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class SkillService {
     private final AstraItems plugin;
     private final Map<String, Long> lastTimerCast = new ConcurrentHashMap<>();
+    private final Map<String, Long> lastFire = new ConcurrentHashMap<>();
+    /** 同一次点击可能同时触发交互事件与挥臂事件，250ms 内同玩家同触发条件只释放一次。 */
+    private static final long CLICK_DEDUPE_MS = 250L;
     private Object apiHelper;
     private Method castMethod;
     private Method getSkillMethod;
@@ -71,18 +74,47 @@ public final class SkillService {
         }
         long aid = ItemTag.aidOf(stack);
         if (aid <= 0L) {
+            if (plugin.config().skillsDebug()) {
+                plugin.getLogger().info("[技能调试] " + player.getName() + " " + trigger
+                        + " 物品 " + stack.getType() + " 没有 AstraItems 模板标签（aid=0），跳过");
+            }
             return;
         }
         AitItem item = plugin.items().byAid(aid);
         if (item == null || item.skills().isEmpty()) {
+            if (plugin.config().skillsDebug()) {
+                plugin.getLogger().info("[技能调试] " + player.getName() + " " + trigger + " aid=" + aid
+                        + (item == null ? " 模板不存在" : " 模板没有 skills 行"));
+            }
             return;
         }
+        long now = System.currentTimeMillis();
+        if (isClickTrigger(trigger)) {
+            String dedupeKey = player.getUniqueId() + "|" + trigger;
+            Long last = lastFire.get(dedupeKey);
+            if (last != null && now - last < CLICK_DEDUPE_MS) {
+                return;
+            }
+            lastFire.put(dedupeKey, now);
+        }
+        int casted = 0;
         for (SkillLine line : lines(item)) {
             if (!line.valid() || !trigger.equals(line.trigger()) || line.timer()) {
                 continue;
             }
-            cast(player, line, target);
+            if (cast(player, line, target)) {
+                casted++;
+            }
         }
+        if (plugin.config().skillsDebug()) {
+            plugin.getLogger().info("[技能调试] " + player.getName() + " " + trigger + " aid=" + aid
+                    + " 技能行=" + item.skills().size() + " 释放=" + casted
+                    + " 目标=" + (target == null ? "无" : target.getType() + "/" + target.getName()));
+        }
+    }
+
+    private static boolean isClickTrigger(String trigger) {
+        return "onleftclick".equals(trigger) || "onrightclick".equals(trigger) || "onattack".equals(trigger);
     }
 
     /** 定时技能：由 SkillListener 周期性调用。 */

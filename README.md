@@ -83,6 +83,7 @@ lore:
   group-hints-visible: false
 skills:
   enabled: true            # 模板 skills: 行是否生效（需要 MythicMobs）
+  debug: false             # 调试：把每次触发的 aid、技能行数、释放结果打到控制台
 backup:
   enabled: true
   on-start: false          # 启动时备份一次
@@ -266,7 +267,9 @@ items:
 - 触发条件：`~onLeftClick`、`~onRightClick`、`~onAttack`、`~onDamaged`、`~onDeath`、`~onKill`、`~onConsume`、`~onTimer:<秒>`
 - 只处理主手物品；`~onTimer` 由插件每秒检查一次，按行独立计时
 
-释放方式：通过 MythicMobs 的 `BukkitAPIHelper#castSkill`（反射调用，未装 MM 时自动跳过，不产生硬依赖）。技能必须已在 MM 里定义，否则控制台会提示“技能不存在”，`/ait items check` 也会列出。
+释放方式：通过 MythicMobs 的 `BukkitAPIHelper#castSkill`（反射调用，未装 MM 时自动跳过，不产生硬依赖）。
+
+左键判定走 `PlayerAnimationEvent` 挥臂事件 + 视线射线找目标，因此 **0 攻击力的武器**（靠技能打伤害、原版不产生伤害事件）也能触发 `~onLeftClick` / `~onAttack`；右键走 `PlayerInteractEvent`/`PlayerInteractEntityEvent`，同一玩家同一触发条件 250ms 内去重，避免“挥臂 + 伤害事件”重复释放。技能必须已在 MM 里定义，否则控制台会提示“技能不存在”，`/ait items check` 也会列出。
 
 相关指令：`/ait debug skills <aid>` 看解析结果，`/ait debug skill <名字>` 查 MM 是否存在该技能；开关为 `skills.enabled`。
 
@@ -505,7 +508,7 @@ api.createItem(new ApiItemDraft("normal", "event_sword", "DIAMOND_SWORD",
 ## 11. 已知限制
 
 - YAML 子目录读取实测：`libraries/子目录测试/deep/extra.yml` 启动即被合并（日志“已合并模板文件 …：1 个模板”，模板 aid 自动分配为 38，名称/材质/数量 4 正确）；`items rename` 后改动写回子文件且根 `items.yml` 不含该 aid；运行中新建 `libraries/运行中新建/new.yml` 6 秒内被递归监听并刷新（模板数 15→16），改文件、删文件同样触发刷新（16→15）；删除测试目录后恢复 14 个模板
-- 技能行实测：`装备/武器.yml` 中 `skill{s=横刀普攻技能} @self ~onLeftClick` 被正确解析为「技能=横刀普攻技能 触发=onleftclick」（`/ait debug skills 1001`）；探针模板 4 行分别验证有效/无效判定；`/ait debug skill 梦魂灯普攻` 返回存在、`横刀普攻技能` 返回不存在，说明已通过反射接到 MythicMobs 技能表；`/ait items check` 对 194 个装备模板列出缺失技能（这些技能名尚未在 MM 中定义）
+- 技能行实测：0 攻击力武器左键攻击实体时原版不产生 `EntityDamageByEntityEvent`，已改为挥臂事件+射线判定（`skills.debug` 可打印每次触发的 aid/技能行/释放结果）；`装备/武器.yml` 中 `skill{s=横刀普攻技能} @self ~onLeftClick` 被正确解析为「技能=横刀普攻技能 触发=onleftclick」（`/ait debug skills 1001`）；探针模板 4 行分别验证有效/无效判定；`/ait debug skill 梦魂灯普攻` 返回存在、`横刀普攻技能` 返回不存在，说明已通过反射接到 MythicMobs 技能表；`/ait items check` 对 194 个装备模板列出缺失技能（这些技能名尚未在 MM 中定义）
 - `%astraitems_nbt%` 只输出插件自有标签，不是整件物品的 SNBT；整件物品可用 `%astraitems_nbt_raw%`
 - 世界中的过期掉落物不会被主动清除（Folia 区域安全考虑），只拦截拾取；玩家背包内过期物品会被清理
 - 存储类型/连接修改需重启服务器（重启时自动迁移）；`/ait reload` 只重载配置、提示、GUI、物品缓存（YAML 会重新读盘）与 MM 扫描

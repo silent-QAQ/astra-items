@@ -90,6 +90,8 @@ mythic:
 skills:
   # 是否让模板的 skills: 行（MythicMobs 技能）生效
   enabled: true
+  # 调试：把每次左/右键触发的物品 aid、技能行数量、释放结果打印到控制台
+  debug: false
 
 backup:
   enabled: true
